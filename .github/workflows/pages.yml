@@ -24,6 +24,8 @@ jobs:
         run: unzip -o rainscope-kl-v0.1.zip -d site
       - name: Configure Pages
         uses: actions/configure-pages@v5
+        with:
+          enablement: true
       - name: Upload site artifact
         uses: actions/upload-pages-artifact@v3
         with:
