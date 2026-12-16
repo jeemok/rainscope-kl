@@ -22,8 +22,10 @@ jobs:
         uses: actions/checkout@v4
       - name: Extract website
         run: unzip -o rainscope-kl-v0.1.zip -d site
-      - name: Install dashboard entrypoint
-        run: cp index.html site/index.html
+      - name: Install dashboard and camera registry
+        run: |
+          cp index.html site/index.html
+          cp cameras.json site/cameras.json
       - name: Configure Pages
         uses: actions/configure-pages@v5
       - name: Upload site artifact
