@@ -47,6 +47,10 @@ jobs:
         uses: actions/deploy-pages@v4
       - name: Notify IndexNow
         run: |
-          curl --fail --silent --show-error --request POST "https://api.indexnow.org/indexnow" \
+          if curl --fail --silent --show-error --request POST "https://api.indexnow.org/indexnow" \
             --header "Content-Type: application/json; charset=utf-8" \
-            --data '{"host":"jeemok.github.io","key":"f69da390f34645b49f09a1a0d9ce16e8","keyLocation":"https://jeemok.github.io/rainscope-kl/f69da390f34645b49f09a1a0d9ce16e8.txt","urlList":["https://jeemok.github.io/rainscope-kl/"]}'
+            --data '{"host":"jeemok.github.io","key":"f69da390f34645b49f09a1a0d9ce16e8","keyLocation":"https://jeemok.github.io/rainscope-kl/f69da390f34645b49f09a1a0d9ce16e8.txt","urlList":["https://jeemok.github.io/rainscope-kl/"]}'; then
+            echo "IndexNow accepted the homepage notification."
+          else
+            echo "::warning::IndexNow notification failed. The Pages deployment remains available."
+          fi
