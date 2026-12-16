@@ -515,6 +515,7 @@ async function loadRadar(){
     if(!Array.isArray(frames)||!frames.length)throw new Error('No recent radar frames');
     const frame=frames[frames.length-1];
     const stamp=frame.time?fmtDateTime(new Date(frame.time*1000)):'recent frame';
+    if(radarLayer){map.removeLayer(radarLayer);radarLayer=null;}
     radarLayer=L.tileLayer(data.host+frame.path+'/256/{z}/{x}/{y}/2/1_1.png',{
       opacity:.55,maxZoom:7,tileSize:256,attribution:'Radar © RainViewer'
     });
