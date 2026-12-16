@@ -53,3 +53,27 @@ Then open http://localhost:8000.
 GitHub Actions extracts the original v0.1 archive for supporting project files, then copies the root `index.html` and `cameras.json` into the Pages artifact. The deployed dashboard is therefore maintained in the root `index.html`.
 
 In **Settings → Pages**, use **GitHub Actions** as the build and deployment source.
+
+
+## Search and AI discovery
+
+The live page includes:
+- A canonical URL, descriptive page title and meta description.
+- Open Graph and Twitter summary metadata for link sharing.
+- Schema.org `WebSite` and `WebApplication` JSON-LD.
+- Static, answer-oriented explanatory content describing features, sources, coverage and limitations.
+- `sitemap.xml` for search engine discovery.
+- `llms.txt` as an optional plain-language site summary for AI systems that choose to read it.
+- IndexNow URL notification after a successful GitHub Pages deployment.
+
+### Submit the site to search engines
+
+1. Add the URL-prefix property `https://jeemok.github.io/rainscope-kl/` in [Google Search Console](https://search.google.com/search-console/), complete one of Google's ownership-verification methods, and submit `https://jeemok.github.io/rainscope-kl/sitemap.xml`.
+2. Add or import the site in [Bing Webmaster Tools](https://www.bing.com/webmasters/). The deployment workflow sends the canonical homepage URL through IndexNow after each successful Pages deploy; check Bing Webmaster Tools → IndexNow to see whether submissions are received.
+3. Use Search Console URL Inspection and Bing URL Inspection to check crawlability and indexing after deployment. Structured data can be checked with Google's [Rich Results Test](https://search.google.com/test/rich-results).
+
+Search engine submission does not guarantee crawling, indexing, ranking, AI citations or traffic. Content quality, external references, site reputation and ongoing usefulness still matter.
+
+### GitHub Pages robots.txt note
+
+This repository is a GitHub Pages project site served under `/rainscope-kl/` on the shared `jeemok.github.io` host. Search engines look for `robots.txt` at the host root (`https://jeemok.github.io/robots.txt`), not inside this project subdirectory. A project-level `/rainscope-kl/robots.txt` would not control crawling for this site, so this setup uses page-level robots metadata and a sitemap instead. Host-wide robots rules would need to be managed by the GitHub Pages user-site repository or a custom domain.
