@@ -4,8 +4,56 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#071321">
-<meta name="description" content="Malaysia-wide hyperlocal rain intelligence. Explore current model conditions, short-term rainfall outlook, radar and verified public camera images.">
-<title>RainScope Malaysia — Hyperlocal Rain Intelligence</title>
+<meta name="description" content="Check Malaysia rain radar, point-based weather estimates and a 2-hour rainfall outlook for towns and venues. Free, independent RainScope Malaysia dashboard.">
+<meta name="robots" content="index,follow,max-image-preview:large">
+<link rel="canonical" href="https://jeemok.github.io/rainscope-kl/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="RainScope Malaysia">
+<meta property="og:title" content="Malaysia Rain Radar &amp; Hyperlocal Rain Forecast | RainScope">
+<meta property="og:description" content="Explore recent rain radar, model-estimated conditions and a 2-hour rainfall outlook for locations across Malaysia.">
+<meta property="og:url" content="https://jeemok.github.io/rainscope-kl/">
+<meta property="og:locale" content="en_MY">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="RainScope Malaysia — Local Rain Radar &amp; Forecast">
+<meta name="twitter:description" content="Check model-estimated rain conditions, recent radar and short-term rainfall outlook across Malaysia.">
+<title>Malaysia Rain Radar &amp; Hyperlocal Rain Forecast | RainScope</title>
+<link rel="alternate" type="text/plain" href="https://jeemok.github.io/rainscope-kl/llms.txt" title="AI-readable RainScope summary">
+<script type="application/ld+json">
+[
+  {
+    "@context": "https://schema.org",
+    "@type": "WebSite",
+    "name": "RainScope Malaysia",
+    "url": "https://jeemok.github.io/rainscope-kl/",
+    "description": "An independent Malaysia-wide tool for exploring model-estimated local weather conditions, short-term precipitation outlook and recent rain radar.",
+    "inLanguage": "en-MY"
+  },
+  {
+    "@context": "https://schema.org",
+    "@type": "WebApplication",
+    "name": "RainScope Malaysia",
+    "url": "https://jeemok.github.io/rainscope-kl/",
+    "applicationCategory": "Weather",
+    "operatingSystem": "Any",
+    "browserRequirements": "Requires a modern JavaScript-enabled browser",
+    "isAccessibleForFree": true,
+    "inLanguage": "en-MY",
+    "description": "A free, independent Malaysia-wide weather dashboard for selecting a location and viewing model-estimated current conditions, a 2-hour precipitation outlook and recent radar imagery.",
+    "featureList": [
+      "Malaysia-wide interactive map",
+      "Location search for Malaysian towns and postcodes",
+      "Point-based model weather estimates",
+      "15-minute precipitation outlook for the next two hours",
+      "Recent rain radar imagery",
+      "Availability checks for reviewed public camera image feeds"
+    ],
+    "areaServed": {
+      "@type": "Country",
+      "name": "Malaysia"
+    }
+  }
+]
+</script>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <style>
 :root{
@@ -170,6 +218,15 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(-
   .footer{flex-direction:column}
 }
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{transition:none!important}}
+
+.discovery-content{margin-top:18px;padding:20px 21px}
+.discovery-content h2{font-size:18px;letter-spacing:-.35px;margin:0 0 9px}
+.discovery-lead{max-width:980px;color:#dce9f3;font-size:13px;margin:0 0 18px}
+.discovery-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 24px}
+.discovery-item h3{font-size:12px;margin:0 0 5px;color:var(--text)}
+.discovery-item p{font-size:11px;line-height:1.65;color:var(--muted);margin:0}
+.discovery-item a{color:var(--teal)}
+@media(max-width:620px){.discovery-content{padding:16px}.discovery-grid{grid-template-columns:1fr;gap:14px}}
 </style>
 </head>
 <body>
@@ -315,6 +372,45 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(-
       </section>
     </aside>
   </div>
+
+  <section class="panel discovery-content" aria-labelledby="about-rainscope">
+    <h2 id="about-rainscope">About RainScope Malaysia</h2>
+    <p class="discovery-lead">RainScope Malaysia is a free, independent weather dashboard for checking model-estimated rain conditions at a selected location. It combines a point forecast, a short-term rainfall outlook and recent radar imagery to help people assess weather around towns, outdoor venues and travel routes. It does not measure rainfall at the selected location.</p>
+    <div class="discovery-grid">
+      <article class="discovery-item">
+        <h3>How does RainScope work?</h3>
+        <p>Select a point on the Malaysia map or search for a Malaysian town or postcode. RainScope requests weather-model data for those coordinates and displays the estimated current conditions, precipitation and up to eight 15-minute forecast intervals. The map can also display recent radar imagery when the radar service is available.</p>
+      </article>
+      <article class="discovery-item">
+        <h3>What does “No rain indicated” mean?</h3>
+        <p>It means the selected weather model does not currently indicate rain at the requested coordinates. It is not confirmation from a physical rain gauge or an observation at your exact venue. Local showers can differ from model estimates.</p>
+      </article>
+      <article class="discovery-item">
+        <h3>Does RainScope cover Malaysia?</h3>
+        <p>The interactive map and location search are designed for locations in Malaysia, including Peninsular Malaysia, Sabah and Sarawak. The map lets you inspect a point; the search uses Malaysian location results. Location-level accuracy depends on the underlying model and available data.</p>
+      </article>
+      <article class="discovery-item">
+        <h3>Can I check rain near a tennis court or event venue?</h3>
+        <p>Yes. Search for a nearby town or select a point close to the venue. Treat the result as a nearby model estimate, not a sensor reading for the court, field or event site. Check local observations and official warnings before making safety-critical decisions.</p>
+      </article>
+      <article class="discovery-item">
+        <h3>What data sources does RainScope use?</h3>
+        <p>Point forecasts and 15-minute precipitation estimates come from <a href="https://open-meteo.com/en/docs" target="_blank" rel="noopener">Open-Meteo</a>. Recent radar tiles come from <a href="https://www.rainviewer.com/api/weather-maps-api.html" target="_blank" rel="noopener">RainViewer</a>. The map uses <a href="https://www.openstreetmap.org/" target="_blank" rel="noopener">OpenStreetMap</a>. Official information is linked separately from <a href="https://www.met.gov.my/" target="_blank" rel="noopener">MET Malaysia</a> and <a href="https://publicinfobanjir.water.gov.my/" target="_blank" rel="noopener">JPS Public Infobanjir</a>; those sources are not currently fused into the selected-point calculation.</p>
+      </article>
+      <article class="discovery-item">
+        <h3>Are the public camera feeds live?</h3>
+        <p>The current camera feature supports reviewed public image snapshots, not video streams. The registry is initially empty. When a feed is added, the browser checks whether its image URL loads; this does not prove that the image is current, continuously refreshed or licensed for reuse.</p>
+      </article>
+      <article class="discovery-item">
+        <h3>Is RainScope an official Malaysian weather service?</h3>
+        <p>No. RainScope is an independent prototype and does not issue official weather warnings. For authoritative warnings and safety guidance, consult <a href="https://www.met.gov.my/" target="_blank" rel="noopener">MET Malaysia</a> and the relevant Malaysian authorities.</p>
+      </article>
+      <article class="discovery-item">
+        <h3>What is the difference between radar and forecast?</h3>
+        <p>Radar imagery shows precipitation patterns detected by radar sources over a recent period. A point forecast is numerical model output for selected coordinates. Neither should be treated as a validated measurement of rainfall at a specific court, street or building.</p>
+      </article>
+    </div>
+  </section>
 
   <div class="disclaimer">
     RainScope is an independent prototype, not an official warning service. Weather values are numerical model estimates, not measurements at your exact location. Radar and camera availability can vary. Use official MET Malaysia alerts for safety-critical decisions.
