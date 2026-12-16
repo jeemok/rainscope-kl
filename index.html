@@ -590,10 +590,10 @@ async function loadCameras(){
     cameraRecords.forEach(camera=>{
       L.circleMarker([camera.lat,camera.lon],{
         radius:7,color:'#071321',weight:2,fillColor:'#f4c66f',fillOpacity:1
-      }).addTo(cameraMarkers).bindPopup('<strong>'+escapeHtml(camera.name||'Public camera')+'</strong><br>'+escapeHtml(camera.area||'Malaysia')+'<br><span>Image URL responded when checked</span>');
+      }).addTo(cameraMarkers).bindPopup('<strong>'+escapeHtml(camera.name||'Public camera')+'</strong><br>'+escapeHtml(camera.area||'Malaysia')+'<br><span>Image loaded in this session</span>');
     });
     renderNearbyCameras();
-    $('cameraFreshness').textContent='Image URLs checked on page load; image freshness is not independently verified.';
+    $('cameraFreshness').textContent='Images are tested when the page loads; last-update time is not independently verified.';
   }catch(error){
     $('cameraCount').textContent='Unavailable';
     $('cameraSubtitle').textContent='Could not check the camera registry';
@@ -628,7 +628,7 @@ function renderNearbyCameras(){
     const meta=document.createElement('div');meta.className='camera-meta';
     const name=document.createElement('div');name.className='camera-name';name.textContent=camera.name||'Public camera';
     const detail=document.createElement('div');detail.className='camera-detail';detail.textContent=(camera.area||'Malaysia')+' · '+camera.distance.toFixed(1)+' km';
-    const state=document.createElement('div');state.className='camera-state';state.textContent='Image URL responded at check time';
+    const state=document.createElement('div');state.className='camera-state';state.textContent='Image loaded · freshness unverified';
     meta.append(name,detail,state);card.append(image,meta);
     card.addEventListener('click',function(){map.flyTo([camera.lat,camera.lon],14,{duration:.45});});
     list.appendChild(card);
