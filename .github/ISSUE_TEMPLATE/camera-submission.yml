@@ -1,0 +1,54 @@
+name: Suggest a public camera
+description: Submit a publicly accessible camera feed for RainScope Malaysia
+title: "[Camera] "
+labels: ["camera-submission"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Submit only camera feeds that are publicly accessible and permitted for third-party viewing. Do not submit private, residential, or security-sensitive cameras. Submissions are reviewed before being added.
+  - type: input
+    id: name
+    attributes:
+      label: Camera name
+      placeholder: e.g. Jalan Tun Razak traffic camera
+    validations:
+      required: true
+  - type: input
+    id: area
+    attributes:
+      label: Area / state
+    validations:
+      required: true
+  - type: input
+    id: latitude
+    attributes:
+      label: Latitude
+    validations:
+      required: true
+  - type: input
+    id: longitude
+    attributes:
+      label: Longitude
+    validations:
+      required: true
+  - type: input
+    id: url
+    attributes:
+      label: Direct public image URL
+      description: A direct JPEG/PNG snapshot URL, not a page that merely lists cameras.
+    validations:
+      required: true
+  - type: input
+    id: owner
+    attributes:
+      label: Camera operator / source
+    validations:
+      required: true
+  - type: textarea
+    id: permission
+    attributes:
+      label: Permission and source notes
+      description: Explain why this feed is suitable for public embedding, including any published reuse terms.
+    validations:
+      required: true
