@@ -1,0 +1,38 @@
+# RainScope Malaysia
+
+> RainScope Malaysia is a free, independent browser-based dashboard for exploring model-estimated rain conditions at selected locations across Malaysia.
+
+- Website: https://jeemok.github.io/rainscope-kl/
+- Source code: https://github.com/jeemok/rainscope-kl
+- Primary language: English (Malaysia)
+- Geographic focus: Malaysia, including Peninsular Malaysia, Sabah and Sarawak.
+- Last reviewed: 2026-12-16
+
+## What the service does
+
+RainScope lets a visitor select a point on a Malaysia-wide map or search for a Malaysian town or postcode. It requests a point forecast for the selected coordinates and displays current model-estimated weather conditions, precipitation and a short-term rainfall outlook in 15-minute intervals. It can also show recent radar imagery when the radar provider is available.
+
+## Data sources
+
+- Open-Meteo Forecast API: point weather-model fields and 15-minute precipitation estimates. https://open-meteo.com/en/docs
+- Open-Meteo Geocoding API: Malaysian place search. https://open-meteo.com/en/docs/geocoding-api
+- RainViewer Weather Maps API: recent radar imagery. https://www.rainviewer.com/api/weather-maps-api.html
+- OpenStreetMap: interactive map tiles. https://www.openstreetmap.org/
+
+MET Malaysia, JPS Public Infobanjir, data.gov.my and DBKL KLCCC are linked as external official information sources. Their data is not currently fused into the selected-point calculation.
+
+## Important interpretation
+
+- RainScope is not a rain gauge, weather station or on-site observation system.
+- A displayed current condition is a numerical weather-model estimate for the requested coordinates, not confirmation of the exact conditions at a building, court or field.
+- “No rain indicated” means the selected model does not indicate precipitation at that point; local showers may still occur.
+- Radar imagery is not a validated measurement of rainfall accumulation at the selected location.
+- The camera registry is initially empty. The current implementation supports approved public image snapshots, not video streams. A browser image-load check does not prove that an image is current or licensed for reuse.
+- RainScope is an independent prototype and does not issue official weather warnings. Consult MET Malaysia for authoritative warnings.
+
+## Useful pages
+
+- Main dashboard: https://jeemok.github.io/rainscope-kl/
+- Source repository and documentation: https://github.com/jeemok/rainscope-kl
+- Data source register: https://github.com/jeemok/rainscope-kl/blob/main/SOURCES.md
+- Public camera submission: https://github.com/jeemok/rainscope-kl/issues/new?template=camera-submission.yml
