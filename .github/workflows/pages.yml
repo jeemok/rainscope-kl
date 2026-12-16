@@ -22,10 +22,13 @@ jobs:
         uses: actions/checkout@v4
       - name: Extract website
         run: unzip -o rainscope-kl-v0.1.zip -d site
-      - name: Install dashboard and camera registry
+      - name: Install dashboard, camera registry and discovery files
         run: |
           cp index.html site/index.html
           cp cameras.json site/cameras.json
+          cp sitemap.xml site/sitemap.xml
+          cp llms.txt site/llms.txt
+          cp f69da390f34645b49f09a1a0d9ce16e8.txt site/f69da390f34645b49f09a1a0d9ce16e8.txt
       - name: Configure Pages
         uses: actions/configure-pages@v5
       - name: Upload site artifact
@@ -42,3 +45,8 @@ jobs:
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4
+      - name: Notify IndexNow
+        run: |
+          curl --fail --silent --show-error --request POST "https://api.indexnow.org/indexnow" \
+            --header "Content-Type: application/json; charset=utf-8" \
+            --data '{"host":"jeemok.github.io","key":"f69da390f34645b49f09a1a0d9ce16e8","keyLocation":"https://jeemok.github.io/rainscope-kl/f69da390f34645b49f09a1a0d9ce16e8.txt","urlList":["https://jeemok.github.io/rainscope-kl/"]}'
