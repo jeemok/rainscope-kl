@@ -1,0 +1,26 @@
+# RainScope Malaysia
+
+> A free, independent website that answers one question for any spot in Malaysia: will it rain here soon?
+
+- Website: https://jeemok.github.io/rainscope-kl/
+- Source code: https://github.com/jeemok/rainscope-kl
+- Data sources and terms: https://github.com/jeemok/rainscope-kl/blob/main/SOURCES.md
+- Language: English (Malaysia)
+- Coverage: Peninsular Malaysia, Sabah and Sarawak
+- Last reviewed: 2026-12-30
+
+## What it does
+
+Visitors search for a town, venue or postcode, tap the map, or use their location. RainScope then shows:
+
+- whether recent radar detected rain at that spot, or how far away the nearest rain is
+- how many of eight global forecast models show rain in each of the next eight hours
+- MET Malaysia weather warnings currently in force
+- a map with the past two hours of radar
+
+## How to interpret it
+
+- Radar comes from RainViewer and is a recent observation, not a rainfall measurement.
+- Forecasts come from Open-Meteo. The model count shows agreement, not probability.
+- Local showers can be missed by both.
+- RainScope is not an official warning service. MET Malaysia (https://www.met.gov.my/) is the authority.

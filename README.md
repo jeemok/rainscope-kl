@@ -1,79 +1,46 @@
 # RainScope Malaysia
 
-Open-source, Malaysia-wide hyperlocal rain intelligence prototype.
+Will it rain on me soon? Pick a spot in Malaysia and get one plain answer, with the evidence under it.
 
 Live site: https://jeemok.github.io/rainscope-kl/
 
-## What it does
+## How it decides
 
-- Explore a Malaysia-wide interactive map and select a point for a local forecast.
-- Search Malaysian towns and postcodes using Open-Meteo Geocoding.
-- View model-estimated current conditions and a 2-hour, 15-minute precipitation outlook.
-- Toggle recent RainViewer radar imagery.
-- Display approved public camera snapshots when their image URLs load in the browser.
-- Link to official Malaysian weather and flood information sources.
+- **Now** comes from radar. The app reads the RainViewer radar pixels around your spot: rain overhead, the nearest rain within 40 km, or no radar coverage.
+- **Later** comes from eight global forecast models on Open-Meteo. It counts how many show at least 0.5 mm of rain in each hour. That count is agreement between models, not a probability.
+- **Warnings** come from MET Malaysia through data.gov.my. A warning is raised at the top when its text names your state.
 
-## Important limitations
-
-- Open-Meteo values are numerical weather-model estimates, not on-site measurements or rain-gauge readings.
-- The map uses the standard OpenStreetMap raster tile service. It is suitable for modest interactive prototype use only; follow the tile usage policy and move to an appropriate hosted or self-managed provider before significant or commercial traffic.
-- Camera support is currently for HTTPS image snapshots only. Direct video streams are not supported.
-- A successful image load does not prove that a camera is live, current, or licensed for reuse. Camera submissions must be reviewed for public access and reuse permission. The browser check does not independently verify image freshness.
-- The camera registry starts empty. No camera feed is claimed to be available until one has been submitted, reviewed and added.
-- RainViewer radar coverage, refresh timing and service terms should be checked before relying on it operationally.
-- This is not an official warning service. Follow MET Malaysia for safety-critical weather alerts.
-
-## Camera submissions
-
-Use the [public camera submission form](https://github.com/jeemok/rainscope-kl/issues/new?template=camera-submission.yml). Submit only publicly accessible feeds that are suitable for third-party viewing. Do not submit private, residential or security-sensitive cameras.
-
-Reviewed image feeds are added to `cameras.json` with:
-
-- `name`: camera label
-- `area`: city / area / state
-- `lat`, `lon`: camera coordinates
-- `url`: direct HTTPS image URL
-- `type`: `image`
-- `source`: camera operator or source
-
-Do not add a camera solely because its page is publicly viewable. Confirm that direct embedding and reuse are permitted.
+The rules are in `src/lib/verdict.ts`. If a source fails, the answer says so instead of guessing. The thresholds are judgement calls and have not been checked against rain gauges.
 
 ## Development
 
-The site is static. Serve the repository root over HTTP rather than opening the HTML file directly, because the dashboard loads the camera registry and public APIs:
+Needs Node 22 or later, and Google Chrome for the browser tests.
 
 ```bash
-python3 -m http.server 8000
+npm install
+npm run dev        # http://localhost:5173/rainscope-kl/
+npm test           # logic
+npm run build
+npm run test:e2e   # the built site in Chrome, with every API stubbed
 ```
 
-Then open http://localhost:8000.
+It is a static site: TypeScript, Vite and Leaflet, with no UI framework, server or API keys.
+
+| Path | What it holds |
+| --- | --- |
+| `src/lib/` | Data sources and decision logic, with no page code |
+| `src/map.ts` | The map and radar frames |
+| `src/main.ts` | Everything on the page |
+| `public/` | Files served as they are: icon, sitemap, `llms.txt`, IndexNow key |
 
 ## Deployment
 
-GitHub Actions extracts the original v0.1 archive for supporting project files, then copies the root `index.html` and `cameras.json` into the Pages artifact. The deployed dashboard is therefore maintained in the root `index.html`.
+Every push to `main` is tested, built and deployed to GitHub Pages by `.github/workflows/pages.yml`. Pull requests are tested only. In **Settings → Pages**, the source must be **GitHub Actions**.
 
-In **Settings → Pages**, use **GitHub Actions** as the build and deployment source.
+After a deploy, the workflow tells IndexNow that the homepage changed. For Google, submit `https://jeemok.github.io/rainscope-kl/sitemap.xml` in Search Console.
 
+## Limits
 
-## Search and AI discovery
-
-The live page includes:
-- A canonical URL, descriptive page title and meta description.
-- Open Graph and Twitter summary metadata for link sharing.
-- Schema.org `WebSite` and `WebApplication` JSON-LD.
-- Static, answer-oriented explanatory content describing features, sources, coverage and limitations.
-- `sitemap.xml` for search engine discovery.
-- `llms.txt` as an optional plain-language site summary for AI systems that choose to read it.
-- IndexNow URL notification after a successful GitHub Pages deployment.
-
-### Submit the site to search engines
-
-1. Add the URL-prefix property `https://jeemok.github.io/rainscope-kl/` in [Google Search Console](https://search.google.com/search-console/), complete one of Google's ownership-verification methods, and submit `https://jeemok.github.io/rainscope-kl/sitemap.xml`.
-2. Add or import the site in [Bing Webmaster Tools](https://www.bing.com/webmasters/). The deployment workflow sends the canonical homepage URL through IndexNow after each successful Pages deploy; check Bing Webmaster Tools → IndexNow to see whether submissions are received.
-3. Use Search Console URL Inspection and Bing URL Inspection to check crawlability and indexing after deployment. Structured data can be checked with Google's [Rich Results Test](https://search.google.com/test/rich-results).
-
-Search engine submission does not guarantee crawling, indexing, ranking, AI citations or traffic. Content quality, external references, site reputation and ongoing usefulness still matter.
-
-### GitHub Pages robots.txt note
-
-This repository is a GitHub Pages project site served under `/rainscope-kl/` on the shared `jeemok.github.io` host. Search engines look for `robots.txt` at the host root (`https://jeemok.github.io/robots.txt`), not inside this project subdirectory. A project-level `/rainscope-kl/robots.txt` would not control crawling for this site, so this setup uses page-level robots metadata and a sitemap instead. Host-wide robots rules would need to be managed by the GitHub Pages user-site repository or a custom domain.
+- Free data sources with usage terms: see [SOURCES.md](SOURCES.md) before any commercial use or heavy traffic.
+- Showers are often smaller than a radar pixel (about 1.2 km) or a forecast grid cell.
+- This is not an official warning service. Follow [MET Malaysia](https://www.met.gov.my/) for safety decisions.

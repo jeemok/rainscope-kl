@@ -1,0 +1,30 @@
+{
+  "name": "rainscope",
+  "version": "1.0.0",
+  "description": "Will it rain on me soon? A rain check for Malaysia.",
+  "directories": {
+    "test": "tests"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc && vite build",
+    "preview": "vite preview",
+    "test": "vitest run",
+    "test:e2e": "playwright test"
+  },
+  "license": "MIT",
+  "dependencies": {
+    "@fontsource-variable/overpass": "^6.0.1",
+    "fast-png": "^8.0.0",
+    "leaflet": "^1.9.4"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.1",
+    "@types/leaflet": "^1.9.23",
+    "typescript": "^7.1.2",
+    "vite": "^6.4.6",
+    "vitest": "^4.1.12"
+  },
+  "private": true,
+  "type": "module"
+}
