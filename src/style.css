@@ -16,7 +16,7 @@
   background: #fff;
 }
 *, *::before, *::after { box-sizing: border-box; }
-body, h1, h2, p, ol, dl, dd { margin: 0; }
+body, h1, h2, h3, p, ol, dl, dd { margin: 0; }
 ol { padding: 0; list-style: none; }
 [hidden] { display: none !important; }
 button, input { font: inherit; color: inherit; }
@@ -64,8 +64,8 @@ main[data-tone='rain'] #search button[type='submit'] { border-color: #fff; }
 .results small { display: block; font-size: .875rem; font-weight: 400; }
 
 .verdict { flex: 1; display: flex; flex-direction: column; justify-content: center; padding-block: 1rem .25rem; }
-.place { font-size: 1.25rem; font-weight: 650; }
-h1 {
+h1 { font-size: 1.25rem; font-weight: 650; }
+.headline {
   font-size: clamp(2.6rem, 11vw, 5rem); font-weight: 850; line-height: 1; letter-spacing: -.035em;
   margin: .25rem 0 1rem; max-width: 11ch; text-wrap: balance;
 }
@@ -149,8 +149,8 @@ h1 {
 .warnings summary span { display: block; font-weight: 400; }
 .warnings details p { margin-top: .75rem; }
 .warnings .named summary { color: var(--hibiscus); }
-.about dt { font-weight: 700; }
-.about dd { margin-bottom: 1rem; }
+.about h3 { font-size: 1rem; font-weight: 700; }
+.about h3 + p { margin-bottom: 1rem; }
 footer { padding: 2rem 1.25rem 3rem; font-size: .9375rem; display: grid; gap: .5rem; max-width: 60rem; }
 .toast {
   position: fixed; z-index: 2000; left: 50%; bottom: 1.25rem; translate: -50% 0; width: max-content; max-width: calc(100vw - 2rem);
@@ -174,7 +174,7 @@ footer { padding: 2rem 1.25rem 3rem; font-size: .9375rem; display: grid; gap: .5
     display: grid; grid-template: 'warnings look' auto 'about look' 1fr / minmax(34rem, 1.15fr) 1fr; align-items: start;
   }
   .warnings { grid-area: warnings; } .about { grid-area: about; } .look { grid-area: look; max-width: none; }
-  h1 { font-size: clamp(3.75rem, 6.2vw, 6.5rem); }
+  .headline { font-size: clamp(3.75rem, 6.2vw, 6.5rem); }
   .strip { grid-template-columns: 1fr 1fr; gap: 1.5rem; }
   .quiet .bars { height: 4rem; min-height: 4rem; }
   .warnings, .about, .look { padding-inline: 2.5rem; }

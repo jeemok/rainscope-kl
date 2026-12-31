@@ -3,6 +3,7 @@
 > A free, independent website that answers one question for any spot in Malaysia: will it rain here soon?
 
 - Website: https://jeemok.github.io/rainscope-kl/
+- Guide to Malaysia’s wettest and driest months, by city: https://jeemok.github.io/rainscope-kl/when-does-it-rain-in-malaysia/
 - Source code: https://github.com/jeemok/rainscope-kl
 - Data sources and terms: https://github.com/jeemok/rainscope-kl/blob/main/SOURCES.md
 - Language: English (Malaysia)

@@ -11,6 +11,7 @@
 | [JPS Public Infobanjir](https://publicinfobanjir.water.gov.my/) | Rain gauge readings | No reuse terms found. Credited with a link, and read once per state every 20 minutes. Switch off with `SOURCES` if JPS objects. |
 | [aviationweather.gov](https://aviationweather.gov/data/api/) | Airport weather reports | Public US government service. |
 | [Waze embed](https://developers.google.com/waze/iframe) | Waze's own map, shown for the chosen place. Waze receives that location | Keep it separate from other maps. Waze's terms forbid collecting or republishing its reports. |
+| [WMO climate normals 1991–2020](https://www.ncei.noaa.gov/data/oceans/archive/arc0216/0253808/5.5/data/0-data/Region-5-WMO-Normals-9120/Malaysia/CSV/) | Monthly averages in the rain guide | Published by NOAA. Credited with a link. |
 | [data.gov.sg traffic images](https://data.gov.sg/datasets/d_6cdb6b405b25aaaacbaf7689bcc6fae0/view) | Road cameras at the two Johor crossings | Singapore Open Data Licence. Credit and a link to the licence are required. |
 
 ## Things learned the hard way
@@ -27,6 +28,8 @@
 - **Radar over-reports rain on the ground.** On 31 December 2026 at 11 am, radar showed rain at 140 gauges and 34 of them recorded 0.5 mm or more. It caught 16 of the 19 with 2 mm or more. Radar counted as wet if any picture in that hour showed rain in the 3×3 pixels around the gauge, which raises the false alarms. That is one snapshot.
 
 - **Most "live camera" pages for Malaysia don't have camera pictures.** On 31 December 2026, Jalanow's LDP and Penang Bridge pictures were traffic maps, MYSGRoad's NKVE pictures were from August, and all three cameras on KLCCC's page were offline. Look at the picture before adding a source.
+
+- **Don’t use ERA5 for monthly rainfall in Malaysia.** Averaged over 2016–2025, it gave Kuantan 354 mm in December. The 1991–2020 station record says 717 mm.
 
 ## Principles
 

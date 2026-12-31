@@ -9,6 +9,7 @@
 <meta name="robots" content="index,follow,max-image-preview:large">
 <link rel="canonical" href="https://jeemok.github.io/rainscope-kl/">
 <link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="alternate" type="text/plain" href="/llms.txt" title="Plain-text summary of RainScope">
 <meta property="og:type" content="website">
@@ -17,7 +18,11 @@
 <meta property="og:description" content="Pick a spot in Malaysia and see if rain is likely soon, from radar, eight forecast models and MET Malaysia warnings.">
 <meta property="og:url" content="https://jeemok.github.io/rainscope-kl/">
 <meta property="og:locale" content="en_MY">
-<meta name="twitter:card" content="summary">
+<meta property="og:image" content="https://jeemok.github.io/rainscope-kl/share.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="RainScope Malaysia: will it rain soon?">
+<meta name="twitter:card" content="summary_large_image">
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -29,7 +34,10 @@
   "browserRequirements": "Requires JavaScript",
   "isAccessibleForFree": true,
   "inLanguage": "en-MY",
-  "description": "A rain check for any spot in Malaysia, combining recent radar, agreement between eight forecast models and MET Malaysia warnings.",
+  "description": "A rain check for any spot in Malaysia, combining recent radar, eight forecast models, rain gauges and MET Malaysia warnings.",
+  "image": "https://jeemok.github.io/rainscope-kl/share.png",
+  "sameAs": "https://github.com/jeemok/rainscope-kl",
+  "offers": { "@type": "Offer", "price": "0", "priceCurrency": "MYR" },
   "areaServed": { "@type": "Country", "name": "Malaysia" }
 }
 </script>
@@ -50,13 +58,16 @@
     </header>
 
     <div class="verdict" id="verdict" aria-live="polite" aria-atomic="true">
-      <p class="place" id="place">Kuala Lumpur</p>
-      <h1 id="headline">Checking the rain…</h1>
-      <p class="detail" id="detail">Reading radar and forecasts.</p>
+      <h1><span id="place">Kuala Lumpur</span>: will it rain soon?</h1>
+      <!-- Live readings stay out of search snippets, where they would be out of date. -->
+      <div data-nosnippet>
+        <p class="headline" id="headline">Checking the rain…</p>
+        <p class="detail" id="detail">Reading radar and forecasts.</p>
+      </div>
     </div>
-    <p class="alert" id="alert" hidden></p>
+    <div class="alert" id="alert" data-nosnippet hidden></div>
 
-    <div class="strip">
+    <div class="strip" data-nosnippet>
       <section class="past" aria-labelledby="past-title">
         <h2 id="past-title">Seen on radar</h2>
         <p class="note" id="past-note" hidden></p>
@@ -70,7 +81,7 @@
     </div>
     <p class="key" id="key">Each dot is one forecast model. A filled dot means it shows rain in that hour.</p>
 
-    <div class="foot">
+    <div class="foot" data-nosnippet>
       <p id="updated"></p>
       <button type="button" id="share">Share this spot</button>
     </div>
@@ -87,7 +98,7 @@
     </div>
   </section>
 
-  <section class="nearby" id="nearby" aria-labelledby="nearby-title" hidden>
+  <section class="nearby" id="nearby" data-nosnippet aria-labelledby="nearby-title" hidden>
     <h2 id="nearby-title">Checked on the ground</h2>
     <ul id="ground"></ul>
     <div class="report">
@@ -101,30 +112,32 @@
   <div class="below">
   <section class="warnings" aria-labelledby="warn-title">
     <h2 id="warn-title">MET Malaysia warnings</h2>
-    <div id="warnings"><p>Checking for warnings…</p></div>
+    <div id="warnings" data-nosnippet><p>Checking for warnings…</p></div>
   </section>
 
   <section class="look" aria-labelledby="look-title">
     <h2 id="look-title">Look around</h2>
     <div class="cameras" id="cameras" hidden></div>
-    <p>This traffic map comes from Waze, which receives the location shown. It follows the place you choose. Tap its target button to see where you are now.</p>
+    <p>This map comes from Waze, which receives the location shown. It shows traffic and drivers’ reports. It follows the place you choose. Tap its target button to see where you are now.</p>
     <div id="waze"></div>
   </section>
 
   <section class="about" aria-labelledby="about-title">
-    <h2 id="about-title">How to read this</h2>
-    <dl>
-      <dt>Radar is what was seen.</dt>
-      <dd>The bars show rain detected within about 2 km of your spot. Pictures arrive every 10 minutes, so a new shower can beat them. Faint echoes often dry up before they reach the ground.</dd>
-      <dt>Ground checks tell you more, where they exist.</dt>
-      <dd>Rain gauges measure what fell in the past hour, not this minute. Airports report the weather at the runway. Reports come from other visitors and aren’t verified.</dd>
-      <dt>Forecast models are educated guesses.</dt>
-      <dd>We ask eight weather models from around the world and count how many show at least 0.5 mm of rain in each hour. When they disagree, so should your confidence. The count is not a probability.</dd>
-      <dt>Tropical showers are small.</dt>
-      <dd>One street can flood while the next stays dry. Nothing here is a rain gauge at your exact spot.</dd>
-      <dt>This is not an official warning service.</dt>
-      <dd>For safety decisions, follow <a href="https://www.met.gov.my/">MET Malaysia</a>, and check <a href="https://publicinfobanjir.water.gov.my/">Public Infobanjir</a> for rivers and floods.</dd>
-    </dl>
+    <h2 id="about-title">How RainScope works</h2>
+    <h3>How does it decide if rain is coming?</h3>
+    <p>It combines radar from the past 2 hours, eight forecast models, and readings from rain gauges and airports near your spot. It’s free, covers all of Malaysia and needs no sign-up.</p>
+    <h3>What does the radar show?</h3>
+    <p>The bars show rain detected within about 2 km of your spot. Pictures arrive every 10 minutes, so a new shower can beat them. Faint echoes often dry up before they reach the ground.</p>
+    <h3>How reliable is the forecast?</h3>
+    <p>Treat it as an educated guess. We count how many of eight weather models show at least 0.5 mm of rain in each hour. When they disagree, so should your confidence. The count is not a probability.</p>
+    <h3>Is it really raining on the ground?</h3>
+    <p>Rain gauges and airports help confirm it, where they exist. Gauges measure the past hour, not this minute, and airports report the weather at the runway. Visitor reports aren’t verified.</p>
+    <h3>Why is it dry here when it’s raining nearby?</h3>
+    <p>Tropical showers are small. One street can flood while the next stays dry, and there may be no gauge at your exact spot.</p>
+    <h3>When is the rainy season?</h3>
+    <p>It depends on where you are. See <a href="/rainscope-kl/when-does-it-rain-in-malaysia/">when it rains in Malaysia, month by month</a>.</p>
+    <h3>Is this an official warning service?</h3>
+    <p>No. For safety decisions, follow <a href="https://www.met.gov.my/">MET Malaysia</a>, and check <a href="https://publicinfobanjir.water.gov.my/">Public Infobanjir</a> for rivers and floods.</p>
   </section>
   </div>
 </main>

@@ -38,12 +38,14 @@ function toast(message: string) {
 
 /* ---------- Rendering ---------- */
 
+/** Names the place but never the live answer, which search engines and bookmarks would keep long after it changed. */
+const nameTab = () => { document.title = `${place.name}: will it rain soon? | RainScope`; };
+
 function renderVerdict(radar: RadarReading, hours: HourAgreement[] | null, nearby: NearbyEvidence | null) {
   const verdict = decide(radar, hours, Date.now(), nearby);
   document.querySelector('main')!.dataset.tone = verdict.tone;
   $('headline').textContent = verdict.headline;
   $('detail').textContent = verdict.detail;
-  document.title = `${verdict.headline}: ${place.name} | RainScope`;
   const ground = { dry: '#ffd12e', unsure: '#c3d0db', later: '#8cc6f2', rain: '#15508f', unknown: '#e4e9ed' }[verdict.tone];
   document.querySelector('meta[name="theme-color"]')!.setAttribute('content', ground);
 }
@@ -289,6 +291,7 @@ function choose(next: Place, fly = true) {
   rememberPlace(place);
   $('results').hidden = true;
   $('place').textContent = place.name;
+  nameTab();
   document.querySelector('main')!.dataset.tone = 'loading';
   $('headline').textContent = 'Checking the rain…';
   $('detail').textContent = 'Reading radar and forecasts.';
@@ -418,6 +421,7 @@ $('share').addEventListener('click', async () => {
 
 const map = new RainMap($('map'), place.lat, place.lon, (lat, lon) => void chooseCoordinates(lat, lon, false));
 $('place').textContent = place.name;
+if (placeFromUrl(location.search)) nameTab();
 renderRecent();
 showWaze();
 void check(true);
