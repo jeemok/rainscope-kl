@@ -64,6 +64,8 @@ Then set a GitHub Actions **variable** named `HELPER_URL` to that address and de
 
 `npm run stats` prints the last 30 days, and `npm run stats -- 7` the last 7. The site sends a name such as `search` and the helper adds one to that day's total. The names, and the daily cap on each, are in `helper/counts.ts`. No IP address, ID, typed text or place is stored, only the state someone searched for. The better-npm-audit website uses the same counter, with names starting `audit:`. Browsers that ask not to be tracked aren't counted. To stop counting, remove `counts` from `SOURCES`.
 
+Cloudflare Web Analytics measures visits, countries, referring sites and loading speed on all four pages. See the numbers in the Cloudflare dashboard. `src/lib/analytics.ts` loads it with the same do-not-track check, and searches don't count as extra visits.
+
 ## Accuracy log
 
 `accuracy.yml` compares radar with the gauges every hour and logs the counts on the `accuracy` branch. Use that log before changing any rain threshold.

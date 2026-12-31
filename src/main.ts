@@ -1,5 +1,6 @@
 import '@fontsource-variable/overpass';
 import './style.css';
+import { loadAnalytics } from './lib/analytics';
 import { fetchCameras } from './lib/cameras';
 import { count } from './lib/count';
 import type { CountName } from '../helper/counts';
@@ -455,3 +456,4 @@ const refreshIfDue = () => {
 };
 setInterval(refreshIfDue, MINUTE / 2);
 document.addEventListener('visibilitychange', refreshIfDue);
+loadAnalytics();
