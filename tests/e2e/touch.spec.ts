@@ -15,7 +15,7 @@ test.describe('on a phone', () => {
     const box = (await page.locator('#map').boundingBox())!;
     const before = await page.evaluate(() => scrollY);
     await cdp.send('Input.synthesizeScrollGesture', { x: 195, y: box.y + 250, yDistance: -220, speed: 1500, gestureSourceType: 'touch' });
-    expect(await page.evaluate(() => scrollY)).toBeGreaterThan(before + 100);
+    await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(before + 100);
     for (let i = 0; i < 8 && !(await page.locator('#waze iframe').count()); i++)
       await cdp.send('Input.synthesizeScrollGesture', { x: 195, y: 600, yDistance: -400, speed: 1500, gestureSourceType: 'touch' });
     await expect(page.locator('#waze iframe')).toHaveCount(1);
