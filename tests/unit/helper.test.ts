@@ -3,8 +3,10 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { isRaining, locate, parseAirports, parseRainTable, type Stations } from '../../helper/parse';
 import { STATES } from '../../helper/sources';
 import stations from '../../helper/stations.json';
+import { CAPS, COUNTED_STATES } from '../../helper/counts';
 import worker, { collect, jobFor, type Env } from '../../helper/worker';
 import { pickCameras } from '../../src/lib/cameras';
+import { STATE_NAMES } from '../../src/lib/places';
 import { around, distanceKm, groundPoints } from '../../src/lib/evidence';
 
 const page = readFileSync(new URL('../fixtures/jps-wlh.html', import.meta.url), 'utf8');
@@ -97,7 +99,7 @@ describe('worker', () => {
       };
       return s;
     } };
-    return { env: { DB, SOURCES: 'gauges,airports,reports', SITE: 'https://site.test', SALT: 's', ...over } as unknown as Env, saved };
+    return { env: { DB, SOURCES: 'gauges,airports,reports,counts', SITE: 'https://site.test', SALT: 's', ...over } as unknown as Env, saved };
   }
   const post = (body: unknown, origin = 'https://site.test') => new Request('https://h.test/reports', { method: 'POST', headers: { origin, 'cf-connecting-ip': '1.2.3.4' }, body: JSON.stringify(body) });
 
@@ -126,5 +128,25 @@ describe('worker', () => {
     expect((await worker.fetch(post(null), env)).status).toBe(400);
     expect((await worker.fetch(post({ lat: 3.1, lon: 101.6, raining: true }, 'https://evil.test'), env)).status).toBe(403);
     expect((await worker.fetch(post({ lat: 3.1, lon: 101.6, raining: true }), fakeEnv({ SALT: undefined }).env)).status).toBe(503);
+  });
+
+  const tally = (name: string, origin = 'https://site.test') => new Request('https://h.test/count', { method: 'POST', headers: { origin, 'cf-connecting-ip': '1.2.3.4' }, body: name });
+  it('counts known names on the Malaysian date, and stores nothing about the sender', async () => {
+    vi.useFakeTimers({ now: at('2027-01-01T00:30:00') }); // still 31 December in UTC
+    const { env, saved } = fakeEnv();
+    expect((await worker.fetch(tally('search'), env)).status).toBe(204);
+    vi.useRealTimers();
+    expect(saved).toEqual([['2027-01-01', 'search', 3000]]);
+  });
+  it('refuses anything it does not know', async () => {
+    const { env, saved } = fakeEnv();
+    for (const name of ['', 'toString', 'state:Jalan Ampang', '12 Jalan Ampang', 'x'.repeat(500)]) expect((await worker.fetch(tally(name), env)).status, name).toBe(400);
+    expect((await worker.fetch(tally('search', 'https://evil.test'), env)).status).toBe(403);
+    expect((await worker.fetch(tally('search'), fakeEnv({ SOURCES: 'gauges' }).env)).status).toBe(503);
+    expect(saved).toHaveLength(0);
+  });
+  it('knows every state, and cannot use up the free database allowance', () => {
+    expect([...COUNTED_STATES].sort()).toEqual([...STATE_NAMES, 'unknown'].sort());
+    expect([...CAPS.values()].reduce((a, b) => a + b, 0)).toBeLessThanOrEqual(55_000);
   });
 });

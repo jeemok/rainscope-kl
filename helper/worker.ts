@@ -5,6 +5,7 @@
  * serves them as one JSON document. A visitor never triggers a request to a
  * source. Each source can be switched off in the SOURCES setting.
  */
+import { CAPS } from './counts';
 import { AIRPORTS_URL, rainUrl, STATES, UA } from './sources';
 import { locate, parseAirports, parseRainTable, type Stations } from './parse';
 import stations from './stations.json';
@@ -87,12 +88,27 @@ async function report(request: Request, env: Env, now: number): Promise<Response
   return reply(201, 'Saved');
 }
 
+/** Adds one to a daily total. Nothing about the sender is read or kept. The origin can be faked, so the daily cap is the real protection. */
+async function count(request: Request, env: Env, now: number): Promise<Response> {
+  const reply = (status: number) => new Response(null, { status, headers: headers(env) });
+  if (!enabled(env, 'counts')) return reply(503);
+  if (request.headers.get('origin') !== env.SITE) return reply(403);
+  if (Number(request.headers.get('content-length') ?? 0) > 40) return reply(400);
+  const name = await request.text();
+  const cap = CAPS.get(name);
+  if (!cap) return reply(400);
+  const day = new Date(now + 8 * HOUR).toISOString().slice(0, 10); // Malaysian date
+  await env.DB.prepare('INSERT INTO counts (day, name, n) VALUES (?1, ?2, 1) ON CONFLICT (day, name) DO UPDATE SET n = n + 1 WHERE n < ?3').bind(day, name, cap).run();
+  return reply(204);
+}
+
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const { pathname } = new URL(request.url);
     if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: headers(env, { 'access-control-allow-methods': 'GET, POST', 'access-control-allow-headers': 'content-type', 'access-control-max-age': '86400' }) });
     if (request.method === 'GET' && pathname === '/data') return serve(env, Date.now());
     if (request.method === 'POST' && pathname === '/reports') return report(request, env, Date.now());
+    if (request.method === 'POST' && pathname === '/count') return count(request, env, Date.now());
     return new Response('Not found', { status: 404 });
   },
   async scheduled(event: { scheduledTime: number }, env: Env): Promise<void> {

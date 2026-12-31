@@ -17,6 +17,7 @@ const STATES: Record<string, string> = {
   'MY-06': 'Pahang', 'MY-07': 'Penang', 'MY-08': 'Perak', 'MY-09': 'Perlis', 'MY-10': 'Selangor',
   'MY-11': 'Terengganu', 'MY-12': 'Sabah', 'MY-13': 'Sarawak', 'MY-14': 'Kuala Lumpur', 'MY-15': 'Labuan', 'MY-16': 'Putrajaya',
 };
+export const STATE_NAMES = Object.values(STATES);
 const ALIASES: Record<string, string> = { malacca: 'Melaka', 'pulau pinang': 'Penang' };
 
 export function canonicalState(value: string | null | undefined): string | null {

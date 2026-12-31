@@ -1,6 +1,8 @@
 import '@fontsource-variable/overpass';
 import './style.css';
 import { fetchCameras } from './lib/cameras';
+import { count } from './lib/count';
+import type { CountName } from '../helper/counts';
 import { around, fetchEvidence, GAUGE_WET_MM, groundPoints, HELPER, sendReport, type Evidence, type NearbyEvidence } from './lib/evidence';
 import { fetchAgreement, type HourAgreement } from './lib/models';
 import { DEFAULT_PLACE, describe, inBounds, placeFromUrl, placeToUrl, recentPlaces, rememberPlace, search, type Place } from './lib/places';
@@ -198,6 +200,7 @@ $('play').addEventListener('click', () => {
   const last = radarIndex.frames.length - 1;
   if (playing) return stop();
   $('play').textContent = T.pause;
+  count('play');
   showFrame(frame >= last ? 0 : frame + 1);
   playing = window.setInterval(() => (frame >= last ? stop() : showFrame(frame + 1)), 650);
 });
@@ -334,10 +337,12 @@ $('search').addEventListener('submit', async (event) => {
   naming?.abort();
   box.hidden = false;
   box.replaceChildren(el('p', { textContent: T.searching }));
+  count('search');
   try {
     const results = (await search(query)).filter((r) => inBounds(r.lat, r.lon));
     if (results.length === 1) return pick(results[0]!);
     if (!results.length) {
+      count('search-none');
       box.replaceChildren(el('p', { textContent: T.noMatch(query) }));
       return;
     }
@@ -355,6 +360,7 @@ $('search').addEventListener('submit', async (event) => {
 
 function pick(next: Place) {
   $<HTMLInputElement>('query').value = '';
+  count(`state:${next.state ?? 'unknown'}` as CountName); // a searched place, never someone's own location
   choose(next);
 }
 
@@ -372,7 +378,7 @@ $('locate').addEventListener('click', () => {
   button.textContent = T.locating;
   const done = () => { button.disabled = false; button.textContent = T.locate; };
   navigator.geolocation.getCurrentPosition(
-    ({ coords }) => { done(); void chooseCoordinates(coords.latitude, coords.longitude, true); },
+    ({ coords }) => { done(); count('locate'); void chooseCoordinates(coords.latitude, coords.longitude, true); },
     (error) => { done(); toast(error.code === error.PERMISSION_DENIED ? T.locationBlocked : T.locationFailed); },
     { timeout: 10_000, maximumAge: MINUTE },
   );
@@ -389,7 +395,7 @@ for (const button of document.querySelectorAll<HTMLButtonElement>('.report butto
         try {
           const result = await sendReport(coords.latitude, coords.longitude, button.dataset.raining === 'true');
           toast(result === 'saved' ? T.reportSaved : T.reportTooSoon);
-          if (result === 'saved') { await loadEvidence(true); renderAnswer(); }
+          if (result === 'saved') { count('report'); await loadEvidence(true); renderAnswer(); }
         } catch (error) {
           console.warn('Report failed', error);
           toast(T.reportFailed);
@@ -425,6 +431,7 @@ $('share').addEventListener('click', async () => {
   try {
     if (navigator.share) await navigator.share({ title: T.shareTitle(T.place(place.name)), url });
     else { await navigator.clipboard.writeText(url); toast(T.copied); }
+    count('share');
   } catch (error) {
     if ((error as Error).name !== 'AbortError') toast(T.shareFailed);
   }
@@ -439,6 +446,7 @@ linkLanguages();
 renderRecent();
 void check(true);
 void loadWarnings();
+count(T.code === 'ms' ? 'open-ms' : 'open-en');
 
 const refreshIfDue = () => {
   if (document.hidden || Date.now() - lastCheck < REFRESH) return;

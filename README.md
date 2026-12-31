@@ -60,6 +60,12 @@ npx wrangler deploy                               # prints the service address
 
 Then set a GitHub Actions **variable** named `HELPER_URL` to that address and deploy the site again. To switch a source off, remove it from `SOURCES` in `wrangler.toml` and deploy the helper.
 
+## Visitor counts
+
+`npm run stats` prints the last 30 days, and `npm run stats -- 7` the last 7. The site sends a name such as `search` and the helper adds one to that day's total. The names, and the daily cap on each, are in `helper/counts.ts`. No IP address, ID, typed text or place is stored, only the state someone searched for. Browsers that ask not to be tracked aren't counted. To stop counting, remove `counts` from `SOURCES`.
+
+## Accuracy log
+
 `accuracy.yml` compares radar with the gauges every hour and logs the counts on the `accuracy` branch. Use that log before changing any rain threshold.
 
 ## Limits

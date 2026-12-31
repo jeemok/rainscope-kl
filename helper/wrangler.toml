@@ -6,8 +6,8 @@ compatibility_date = "2026-12-01"
 crons = ["* * * * *"]
 
 [vars]
-# Remove a name to switch that source off: gauges, airports, reports.
-SOURCES = "gauges,airports,reports"
+# Remove a name to switch that part off: gauges, airports, reports, counts.
+SOURCES = "gauges,airports,reports,counts"
 SITE = "https://jeemok.github.io"
 
 [[d1_databases]]
