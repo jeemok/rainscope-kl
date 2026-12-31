@@ -62,7 +62,7 @@ Then set a GitHub Actions **variable** named `HELPER_URL` to that address and de
 
 ## Visitor counts
 
-`npm run stats` prints the last 30 days, and `npm run stats -- 7` the last 7. The site sends a name such as `search` and the helper adds one to that day's total. The names, and the daily cap on each, are in `helper/counts.ts`. No IP address, ID, typed text or place is stored, only the state someone searched for. Browsers that ask not to be tracked aren't counted. To stop counting, remove `counts` from `SOURCES`.
+`npm run stats` prints the last 30 days, and `npm run stats -- 7` the last 7. The site sends a name such as `search` and the helper adds one to that day's total. The names, and the daily cap on each, are in `helper/counts.ts`. No IP address, ID, typed text or place is stored, only the state someone searched for. The better-npm-audit website uses the same counter, with names starting `audit:`. Browsers that ask not to be tracked aren't counted. To stop counting, remove `counts` from `SOURCES`.
 
 ## Accuracy log
 

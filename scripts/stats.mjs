@@ -1,4 +1,4 @@
-/** Prints the visitor counts. Usage: npm run stats [-- <days>]. Needs "wrangler login" once. */
+/** Prints the visitor counts for RainScope and the better-npm-audit website. Usage: npm run stats [-- <days>]. Needs "wrangler login" once. */
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
@@ -17,24 +17,32 @@ if (!Array.isArray(rows)) {
 }
 
 const sum = (list) => list.reduce((total, r) => total + r.n, 0);
-const total = (name) => sum(rows.filter((r) => r.name === name));
-console.log(`\nRainScope, ${from} to today (Malaysian time)\n`);
-if (!rows.length) { console.log('Nothing counted yet.'); process.exit(0); }
 const line = (label, n) => console.log(`  ${label.padEnd(30)}${String(n).padStart(7)}`);
-line('Page opens', total('open-en') + total('open-ms'));
-line('  English', total('open-en'));
-line('  Malay', total('open-ms'));
-line('Searches', total('search'));
-line('  Found nothing', total('search-none'));
-line('Used "Use my location"', total('locate'));
-line('Rain reports sent', total('report'));
-line('Shares', total('share'));
-line('Radar played', total('play'));
-const states = Object.entries(Object.groupBy?.(rows.filter((r) => r.name.startsWith('state:')), (r) => r.name.slice(6)) ?? {}).map(([name, list]) => [name, sum(list)]).sort((a, b) => b[1] - a[1]);
-if (states.length) { console.log('\nStates searched for'); for (const [name, n] of states) line(name, n); }
-console.log('\nBy day                        Opens  Searches');
-for (const day of [...new Set(rows.map((r) => r.day))]) {
-  const of = (...names) => sum(rows.filter((r) => r.day === day && names.includes(r.name)));
-  console.log(`  ${day}${String(of('open-en', 'open-ms')).padStart(23)}${String(of('search')).padStart(10)}`);
+
+function section(title, list, labels, daily, more) {
+  console.log(`\n${title}, ${from} to today (Malaysian time)\n`);
+  if (!list.length) return console.log('  Nothing counted yet.');
+  const total = (...names) => sum(list.filter((r) => names.includes(r.name)));
+  for (const [label, ...names] of labels) line(label, total(...names));
+  more?.(list);
+  console.log(`\n  By day${daily.map(([label]) => label.padStart(12)).join('')}`);
+  for (const day of [...new Set(list.map((r) => r.day))])
+    console.log(`  ${day.slice(5)} ${daily.map(([, ...names]) => String(sum(list.filter((r) => r.day === day && names.includes(r.name)))).padStart(12)).join('')}`);
 }
-console.log('\nOpens are page loads, not unique people. The rain guides aren’t counted.\n');
+
+const isAudit = (r) => r.name.startsWith('audit:');
+section('RainScope', rows.filter((r) => !isAudit(r)), [
+  ['Page opens', 'open-en', 'open-ms'], ['  English', 'open-en'], ['  Malay', 'open-ms'],
+  ['Searches', 'search'], ['  Found nothing', 'search-none'], ['Used "Use my location"', 'locate'],
+  ['Rain reports sent', 'report'], ['Shares', 'share'], ['Radar played', 'play'],
+], [['Opens', 'open-en', 'open-ms'], ['Searches', 'search']], (list) => {
+  const states = new Map();
+  for (const r of list) if (r.name.startsWith('state:')) states.set(r.name.slice(6), (states.get(r.name.slice(6)) ?? 0) + r.n);
+  if (states.size) console.log('\n  States searched for');
+  for (const [name, n] of [...states].sort((a, b) => b[1] - a[1])) line(`  ${name}`, n);
+});
+section('better-npm-audit website', rows.filter(isAudit), [
+  ['Page opens', 'audit:open'], ['Copied the run command', 'audit:copy-run'], ['Copied the install command', 'audit:copy-install'],
+  ['Copied the AI agent prompt', 'audit:copy-prompt'], ['Went to GitHub', 'audit:github'], ['Went to npm', 'audit:npm'], ['Went to Buy Me a Coffee', 'audit:coffee'],
+], [['Opens', 'audit:open'], ['Copies', 'audit:copy-run', 'audit:copy-install', 'audit:copy-prompt'], ['GitHub', 'audit:github']]);
+console.log('\nOpens are page loads, not unique people. RainScope’s rain guides aren’t counted.\n');

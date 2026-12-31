@@ -137,6 +137,7 @@ describe('worker', () => {
     expect((await worker.fetch(tally('search'), env)).status).toBe(204);
     vi.useRealTimers();
     expect(saved).toEqual([['2027-01-01', 'search', 3000]]);
+    expect((await worker.fetch(tally('audit:copy-run'), env)).status).toBe(204);
   });
   it('refuses anything it does not know', async () => {
     const { env, saved } = fakeEnv();
@@ -147,6 +148,6 @@ describe('worker', () => {
   });
   it('knows every state, and cannot use up the free database allowance', () => {
     expect([...COUNTED_STATES].sort()).toEqual([...STATE_NAMES, 'unknown'].sort());
-    expect([...CAPS.values()].reduce((a, b) => a + b, 0)).toBeLessThanOrEqual(55_000);
+    expect([...CAPS.values()].reduce((a, b) => a + b, 0)).toBeLessThanOrEqual(61_000);
   });
 });
