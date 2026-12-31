@@ -10,7 +10,9 @@
     "build": "tsc && vite build",
     "preview": "vite preview",
     "test": "vitest run",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "stations": "node --experimental-strip-types scripts/build-stations.ts",
+    "score": "esbuild scripts/score.ts --bundle --platform=node --format=esm --define:import.meta.env={} --log-level=error --outfile=node_modules/.cache/score.mjs && node node_modules/.cache/score.mjs"
   },
   "license": "MIT",
   "dependencies": {

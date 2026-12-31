@@ -1,0 +1,17 @@
+name = "rainscope-helper"
+main = "worker.ts"
+compatibility_date = "2026-12-01"
+
+[triggers]
+crons = ["* * * * *"]
+
+[vars]
+# Remove a name to switch that source off: gauges, airports, reports.
+SOURCES = "gauges,airports,reports"
+SITE = "https://jeemok.github.io"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "rainscope"
+# Filled in by "wrangler d1 create rainscope".
+database_id = "c99c00cd-54a5-48fb-b2f0-f09bac9ed1fe"

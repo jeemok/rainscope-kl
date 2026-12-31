@@ -98,6 +98,19 @@ h1 {
 .foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem; font-size: .9375rem; }
 .recent { display: flex; flex-wrap: wrap; gap: .5rem; }
 
+/* ---- Ground checks ---- */
+.nearby { display: grid; gap: .6rem; padding-top: 1rem; border-top: 2px solid currentColor; }
+.nearby h2 { font-size: 1rem; font-weight: 650; }
+.nearby ul { margin: 0; padding: 0; list-style: none; }
+.nearby li { display: flex; gap: .6rem; }
+.nearby li::before { content: ''; flex: none; width: .8rem; height: .8rem; margin-top: .3rem; border: 2px solid currentColor; border-radius: 50%; }
+.nearby li.wet::before { background: currentColor; }
+.nearby li.none::before { display: none; }
+.report { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
+.report p { font-weight: 650; margin-right: .5rem; }
+.report button, .look button { min-height: 2.75rem; padding: .35rem .9rem; border: 2px solid currentColor; border-radius: 4px; background: transparent; font-weight: 650; }
+.fine { font-size: .875rem; }
+
 /* ---- Map ---- */
 .mapside { display: flex; flex-direction: column; min-height: 26rem; }
 #map { flex: 1; min-height: 20rem; background: #d9e0e5; font: inherit; z-index: 0; }
@@ -111,9 +124,22 @@ h1 {
 .scale i { width: .9rem; height: .9rem; }
 .s-light { background: #36bae5; } .s-moderate { background: linear-gradient(90deg, #005588 50%, #ffaa00 50%); } .s-heavy { background: #d91b00; }
 
+.gauges { margin-left: 0; }
+.gauges i { border-radius: 50%; border: 2px solid #fff; }
+.g-wet { background: #0b5bd3; } .g-dry { background: #fff; }
+
 /* ---- Below ---- */
+.look { padding: 2.5rem 1.25rem 0; max-width: 46rem; display: grid; gap: 1rem; justify-items: start; }
+#waze:empty { display: none; }
+.cameras { width: 100%; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); gap: 1rem; }
+.cameras figure { margin: 0; }
+.cameras img { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; background: var(--haze); }
+.cameras figcaption { margin-top: .35rem; font-size: .9375rem; }
+#waze, #waze iframe { width: 100%; }
+#waze iframe { height: 28rem; border: 0; display: block; }
 .warnings, .about { padding: 2.5rem 1.25rem 0; max-width: 46rem; }
-.warnings h2, .about h2 { font-size: 1.75rem; font-weight: 800; letter-spacing: -.02em; line-height: 1.15; margin-bottom: 1rem; }
+.warnings h2, .about h2, .look h2 { font-size: 1.75rem; font-weight: 800; letter-spacing: -.02em; line-height: 1.15; margin-bottom: 1rem; }
+.look h2 { margin-bottom: 0; }
 .warnings details { border-top: 1px solid var(--cloud); padding-block: .75rem; }
 .warnings summary { cursor: pointer; font-weight: 650; }
 .warnings summary span { display: block; font-weight: 400; }
@@ -133,9 +159,15 @@ footer { padding: 2rem 1.25rem 3rem; font-size: .9375rem; display: grid; gap: .5
   .answer { min-height: 100svh; padding: 1.5rem 2.5rem 2rem; }
   .bar { grid-template-columns: auto 1fr; align-items: center; gap: 2rem; }
   .mapside { position: sticky; top: 0; height: 100svh; }
+  /* Its own full-width row, painted above the pinned map. */
+  .below { grid-column: 1 / -1; position: relative; z-index: 1; background: #fff; display: grid; grid-template-columns: 1fr 1fr; align-items: start; }
+  .about { grid-column: 1 / -1; max-width: none; }
+  .about dl { columns: 2; column-gap: 5rem; }
+  .about dt { break-after: avoid; }
+  .about dd { break-inside: avoid; }
   h1 { font-size: clamp(3.75rem, 6.2vw, 6.5rem); }
   .strip { grid-template-columns: 2fr 3fr; gap: 1.5rem; }
-  .warnings, .about { padding-inline: 2.5rem; }
+  .warnings, .about, .look { padding-inline: 2.5rem; }
   footer { padding-inline: 2.5rem; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }

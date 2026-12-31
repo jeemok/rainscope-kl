@@ -1,0 +1,4 @@
+CREATE TABLE IF NOT EXISTS readings (id TEXT PRIMARY KEY, kind TEXT NOT NULL, body TEXT NOT NULL, fetched INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS reports (sender TEXT NOT NULL, lat REAL NOT NULL, lon REAL NOT NULL, raining INTEGER NOT NULL, time INTEGER NOT NULL);
+CREATE INDEX IF NOT EXISTS reports_time ON reports (time);
+CREATE INDEX IF NOT EXISTS reports_sender ON reports (sender, time);

@@ -1,5 +1,7 @@
 import '@fontsource-variable/overpass';
 import './style.css';
+import { fetchCameras } from './lib/cameras';
+import { around, fetchEvidence, freshGauges, GAUGE_WET_MM, HELPER, sendReport, type Evidence, type NearbyEvidence } from './lib/evidence';
 import { fetchAgreement, type HourAgreement } from './lib/models';
 import { DEFAULT_PLACE, describe, inBounds, placeFromUrl, placeToUrl, recentPlaces, rememberPlace, search, type Place } from './lib/places';
 import { fetchRadarIndex, LEVELS, readRadar, type RadarIndex, type RadarReading } from './lib/radar';
@@ -20,6 +22,9 @@ function el<K extends keyof HTMLElementTagNameMap>(tag: K, props: Partial<HTMLEl
 let place: Place = placeFromUrl(location.search) ?? recentPlaces()[0] ?? DEFAULT_PLACE;
 let radarIndex: RadarIndex | null = null;
 let warnings: WarningCheck | 'loading' | 'failed' = 'loading';
+let evidence: Evidence | 'loading' | null = 'loading';
+/** The last radar and forecast for this place, so a new report can update the answer without reloading them. */
+let latest: { radar: RadarReading; hours: HourAgreement[] | null } | null = null;
 let lastCheck = 0;
 /** Bumped whenever the place or data changes, so slow answers for an old place are dropped. */
 let ticket = 0;
@@ -33,14 +38,43 @@ function toast(message: string) {
 
 /* ---------- Rendering ---------- */
 
-function renderVerdict(radar: RadarReading, hours: HourAgreement[] | null) {
-  const verdict = decide(radar, hours, Date.now());
+function renderVerdict(radar: RadarReading, hours: HourAgreement[] | null, nearby: NearbyEvidence | null) {
+  const verdict = decide(radar, hours, Date.now(), nearby);
   $('answer').dataset.tone = verdict.tone;
   $('headline').textContent = verdict.headline;
   $('detail').textContent = verdict.detail;
   document.title = `${verdict.headline}: ${place.name} | RainScope`;
   const ground = { dry: '#ffd12e', unsure: '#c3d0db', rain: '#15508f', unknown: '#e4e9ed' }[verdict.tone];
   document.querySelector('meta[name="theme-color"]')!.setAttribute('content', ground);
+}
+
+function renderGround(nearby: NearbyEvidence | null) {
+  $('nearby').hidden = !HELPER;
+  $('ground-credit').hidden = !HELPER;
+  $('gauge-key').hidden = $('gauge-credit').hidden = !evidence || evidence === 'loading' || !evidence.gauges.length;
+  if (!HELPER) return;
+  const line = (wet: boolean, text: string) => el('li', { className: wet ? 'wet' : '', textContent: text });
+  const km = (n: number) => `${Math.max(1, Math.round(n))} km away`;
+  const lines: HTMLElement[] = [];
+  if (nearby?.reports.length) {
+    const raining = nearby.reports.filter((r) => r.raining).length;
+    const dry = nearby.reports.length - raining;
+    const time = Math.max(...nearby.reports.map((r) => r.time));
+    const said = [raining && `${raining} said raining`, dry && `${dry} said dry`].filter(Boolean).join(', ');
+    lines.push(line(raining > dry, `Visitor reports within 3 km: ${said}. Latest at ${fmtTime(time)}.`));
+  }
+  if (nearby?.airport) lines.push(line(nearby.airport.raining, `${nearby.airport.name}, ${km(nearby.airport.km)}: ${nearby.airport.raining ? 'rain' : 'no rain'} at ${fmtTime(nearby.airport.time)}.`));
+  for (const g of nearby?.gauges ?? [])
+    lines.push(line(g.mm >= GAUGE_WET_MM, `Rain gauge at ${g.name}, ${km(g.km)}: ${g.mm ? `${g.mm} mm` : 'no rain'} in the hour to ${fmtTime(g.time)}.`));
+  if (!lines.length) lines.push(el('li', { className: 'none', textContent: evidence === 'loading' ? 'Loading ground readings…' : nearby ? 'No recent ground readings within 10 km.' : 'Ground readings didn’t load, so this answer uses radar and forecasts only.' }));
+  $('ground').replaceChildren(...lines);
+}
+
+function renderAnswer() {
+  if (!latest) return;
+  const nearby = !evidence || evidence === 'loading' ? null : around(evidence, place.lat, place.lon, Date.now());
+  renderVerdict(latest.radar, latest.hours, nearby);
+  renderGround(nearby);
 }
 
 function renderPast(radar: RadarReading) {
@@ -179,10 +213,38 @@ async function loadRadarIndex() {
   }
 }
 
+async function loadEvidence(reload = false) {
+  if (!HELPER) return;
+  try {
+    evidence = await fetchEvidence(reload);
+  } catch (error) {
+    console.warn('Ground readings failed', error);
+    evidence = null;
+  }
+  map.setGauges(evidence ? freshGauges(evidence, Date.now()) : []);
+}
+
+async function loadCameras(mine: number) {
+  const box = $('cameras');
+  const cameras = await fetchCameras(place.lat, place.lon).catch((error) => { console.warn('Cameras failed', error); return []; });
+  if (mine !== ticket) return;
+  box.hidden = $('camera-credit').hidden = !cameras.length;
+  box.replaceChildren(...cameras.map((c) => {
+    const figure = el('figure', {}, el('img', { src: c.image, alt: `Road camera at the ${c.name}`, loading: 'lazy' }),
+      el('figcaption', { textContent: `${c.name}, ${Math.max(1, Math.round(c.km))} km away, at ${fmtTime(c.time)}` }));
+    figure.querySelector('img')!.addEventListener('error', () => figure.remove());
+    return figure;
+  }));
+}
+
 async function check(refreshRadar: boolean) {
   const mine = ++ticket;
   const { lat, lon } = place;
   lastCheck = Date.now();
+  latest = null;
+  // Never waited for: the radar and forecast answer comes first, and this refines it.
+  void loadEvidence().then(renderAnswer);
+  void loadCameras(mine);
   if (refreshRadar) await loadRadarIndex();
   if (mine !== ticket) return;
   const [radar, hours] = await Promise.all([
@@ -192,7 +254,8 @@ async function check(refreshRadar: boolean) {
     fetchAgreement(lat, lon).catch((error) => { console.warn('Forecast failed', error); return null; }),
   ]);
   if (mine !== ticket) return;
-  renderVerdict(radar, hours);
+  latest = { radar, hours };
+  renderAnswer();
   renderPast(radar);
   renderNext(hours);
   $('updated').textContent = `Checked at ${fmtTime(Date.now())}, Malaysian time`;
@@ -218,6 +281,8 @@ function choose(next: Place, fly = true) {
   $('headline').textContent = 'Checking the rain…';
   $('detail').textContent = 'Reading radar and forecasts.';
   map.moveTo(place.lat, place.lon, fly);
+  $('waze').replaceChildren();
+  $('waze-open').hidden = false;
   renderRecent();
   renderWarnings();
   void check(true);
@@ -295,6 +360,34 @@ $('locate').addEventListener('click', () => {
     (error) => { done(); toast(error.code === error.PERMISSION_DENIED ? 'Location is blocked for this site. Allow it in your browser, or search instead.' : 'Couldn’t find your location. Search or tap the map instead.'); },
     { timeout: 10_000, maximumAge: MINUTE },
   );
+});
+
+for (const button of document.querySelectorAll<HTMLButtonElement>('.report button'))
+  button.addEventListener('click', () => {
+    if (!navigator.geolocation) return toast('This browser can’t share your location, so it can’t send a report.');
+    const buttons = document.querySelectorAll<HTMLButtonElement>('.report button');
+    const lock = (on: boolean) => buttons.forEach((b) => (b.disabled = on));
+    lock(true);
+    navigator.geolocation.getCurrentPosition(
+      async ({ coords }) => {
+        try {
+          const result = await sendReport(coords.latitude, coords.longitude, button.dataset.raining === 'true');
+          toast(result === 'saved' ? 'Thanks. Your report is on for people near you.' : 'You’ve just sent a report. You can send another in 10 minutes.');
+          if (result === 'saved') { await loadEvidence(true); renderAnswer(); }
+        } catch (error) {
+          console.warn('Report failed', error);
+          toast('Your report didn’t send. Try again in a moment.');
+        } finally { lock(false); }
+      },
+      () => { lock(false); toast('A report needs your location. Allow it in your browser and try again.'); },
+      { timeout: 10_000, maximumAge: MINUTE },
+    );
+  });
+
+// Waze's own embed, loaded only on request so nobody's visit is shared with Waze unasked.
+$('waze-open').addEventListener('click', () => {
+  $('waze').replaceChildren(el('iframe', { title: `Waze traffic map around ${place.name}`, allowFullscreen: true, src: `https://embed.waze.com/iframe?zoom=14&lat=${place.lat}&lon=${place.lon}&pin=1` }));
+  $('waze-open').hidden = true;
 });
 
 $('share').addEventListener('click', async () => {

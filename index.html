@@ -68,6 +68,16 @@
       </section>
     </div>
     <p class="key" id="key">Each dot is one forecast model. A filled dot means it shows rain in that hour.</p>
+    <section class="nearby" id="nearby" aria-labelledby="nearby-title" hidden>
+      <h2 id="nearby-title">Checked on the ground</h2>
+      <ul id="ground"></ul>
+      <div class="report">
+        <p>Raining where you are?</p>
+        <button type="button" data-raining="true">Yes, raining</button>
+        <button type="button" data-raining="false">No, dry</button>
+      </div>
+      <p class="fine">Reports use your location, rounded to about 1 km, and are deleted within about an hour.</p>
+    </section>
 
     <div class="foot">
       <p id="updated"></p>
@@ -82,12 +92,22 @@
       <button type="button" id="play" disabled>Play last 2 hours</button>
       <p id="frame">Loading radar…</p>
       <p class="scale" aria-label="Radar colours"><span><i class="s-light"></i>Light</span><span><i class="s-moderate"></i>Moderate</span><span><i class="s-heavy"></i>Heavy</span></p>
+      <p class="scale gauges" id="gauge-key" hidden><span><i class="g-wet"></i>Gauge: rain in past hour</span><span><i class="g-dry"></i>Gauge: none</span></p>
     </div>
   </section>
 
+  <div class="below">
   <section class="warnings" aria-labelledby="warn-title">
     <h2 id="warn-title">MET Malaysia warnings</h2>
     <div id="warnings"><p>Checking for warnings…</p></div>
+  </section>
+
+  <section class="look" aria-labelledby="look-title">
+    <h2 id="look-title">Look for yourself</h2>
+    <div class="cameras" id="cameras" hidden></div>
+    <p>Waze’s own map shows live traffic around this spot. Opening it loads the map from Waze.</p>
+    <button type="button" id="waze-open">Show Waze traffic map</button>
+    <div id="waze"></div>
   </section>
 
   <section class="about" aria-labelledby="about-title">
@@ -95,6 +115,8 @@
     <dl>
       <dt>Radar is what was seen.</dt>
       <dd>The bars show rain detected within about 2 km of your spot. Pictures arrive every 10 minutes, so a new shower can beat them. Faint echoes often dry up before they reach the ground.</dd>
+      <dt>Ground checks tell you more, where they exist.</dt>
+      <dd>Rain gauges measure what fell in the past hour, not this minute. Airports report the weather at the runway. Reports come from other visitors and aren’t verified.</dd>
       <dt>Forecast models are educated guesses.</dt>
       <dd>We ask eight weather models from around the world and count how many show at least 0.5 mm of rain in each hour. When they disagree, so should your confidence. The count is not a probability.</dd>
       <dt>Tropical showers are small.</dt>
@@ -103,9 +125,10 @@
       <dd>For safety decisions, follow <a href="https://www.met.gov.my/">MET Malaysia</a>, and check <a href="https://publicinfobanjir.water.gov.my/">Public Infobanjir</a> for rivers and floods.</dd>
     </dl>
   </section>
+  </div>
 </main>
 <footer>
-  <p>Weather radar data by <a href="https://www.rainviewer.com/">RainViewer</a>. Forecasts by <a href="https://open-meteo.com/">Open-Meteo</a>. Warnings by MET Malaysia through <a href="https://developer.data.gov.my/">data.gov.my</a>. Map and place names © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>.</p>
+  <p>Weather radar data by <a href="https://www.rainviewer.com/">RainViewer</a>. Forecasts by <a href="https://open-meteo.com/">Open-Meteo</a>. <span id="camera-credit" hidden>Contains information from Traffic Images, accessed today from the Land Transport Authority through data.gov.sg, which is made available under the terms of the <a href="https://data.gov.sg/open-data-licence">Singapore Open Data Licence version 1.0</a>.</span> <span id="gauge-credit" hidden>Rain gauges by JPS <a href="https://publicinfobanjir.water.gov.my/">Public Infobanjir</a>.</span> <span id="ground-credit" hidden>Airport reports from <a href="https://aviationweather.gov/">aviationweather.gov</a>.</span> Warnings by MET Malaysia through <a href="https://developer.data.gov.my/">data.gov.my</a>. Map and place names © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>.</p>
   <p>RainScope is free and independent. <a href="https://github.com/jeemok/rainscope-kl">View the source code</a></p>
 </footer>
 <div class="toast" id="toast" role="status"></div>

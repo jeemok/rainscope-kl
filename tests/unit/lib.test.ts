@@ -84,8 +84,8 @@ describe('verdict', () => {
 
   it.each([
     ['clear', radar(), hours(0, 0, 1, 0), 'dry', 'Dry now, likely until 6 pm'],
-    ['raining', radar({ overhead: 3 }), hours(6, 2, 0, 0), 'rain', 'It’s raining here now'],
-    ['raining though models are dry', radar({ overhead: 2 }), hours(0, 0, 0, 0), 'rain', 'It’s raining here now'],
+    ['raining', radar({ overhead: 3 }), hours(6, 2, 0, 0), 'rain', 'Radar shows rain here'],
+    ['raining though models are dry', radar({ overhead: 2 }), hours(0, 0, 0, 0), 'rain', 'Radar shows rain here'],
     ['faint echo only', radar({ overhead: 1 }), hours(0, 0, 0, 0), 'dry', 'Dry now, likely until 6 pm'],
     ['rain later', radar(), hours(0, 1, 6, 8), 'rain', 'Dry now, rain likely 4–5 pm'],
     ['rain this hour', radar(), hours(7, 0, 0, 0), 'rain', 'Dry now, rain likely soon'],
@@ -99,6 +99,28 @@ describe('verdict', () => {
     ['nothing works', { status: 'error' } as const, null, 'unknown', 'Can’t tell right now'],
   ])('%s', (_name, r, h, tone, headline) => {
     expect(decide(r, h, now)).toMatchObject({ tone, headline });
+  });
+  it('lets a witness confirm, question or add to the radar', () => {
+    const by = (raining: number, dry: number, age = 0) => ({ gauges: [], airport: null, reports: Array.from({ length: raining + dry }, (_, i) => ({ lat: 3, lon: 101, km: 1, raining: i < raining, time: now - age * 60_000 })) });
+    const wet = radar({ overhead: 3 });
+    expect(decide(wet, hours(0, 0, 0, 0), now, by(1, 0)).headline).toBe('It’s raining here now');
+    expect(decide(wet, hours(0, 0, 0, 0), now, by(0, 2))).toMatchObject({ tone: 'unsure', headline: 'Radar shows rain, but it may be dry' });
+    expect(decide(wet, hours(0, 0, 0, 0), now, by(1, 1)).headline).toBe('Radar shows rain here');
+    expect(decide(radar(), hours(0, 0, 0, 0), now, by(1, 0))).toMatchObject({ tone: 'unsure', headline: 'Rain reported near here' });
+    expect(decide(radar(), hours(0, 0, 0, 0), now, by(0, 1)).headline).toBe('Dry now, likely until 6 pm');
+    // Older than the radar picture by more than 15 minutes.
+    expect(decide(wet, hours(0, 0, 0, 0), now, by(0, 2, 25)).headline).toBe('Radar shows rain here');
+    // The forecast still counts.
+    expect(decide(radar(), hours(0, 7, 0, 0), now, by(1, 0))).toMatchObject({ tone: 'rain', headline: 'Rain reported near here' });
+    expect(decide(radar(), hours(0, 7, 0, 0), now, by(1, 0)).detail).toContain('7 of 8 forecast models show rain 3–4 pm');
+  });
+  it('trusts an airport only when it is close, recent and raining', () => {
+    const airport = (km: number, raining: boolean, age = 5) => ({ gauges: [], reports: [], airport: { name: 'Subang airport', lat: 3, lon: 101, km, raining, time: now - age * 60_000 } });
+    const wet = radar({ overhead: 3 });
+    expect(decide(wet, hours(0, 0, 0, 0), now, airport(4, true)).headline).toBe('It’s raining here now');
+    expect(decide(wet, hours(0, 0, 0, 0), now, airport(8, true)).headline).toBe('Radar shows rain here');
+    expect(decide(wet, hours(0, 0, 0, 0), now, airport(4, true, 60)).headline).toBe('Radar shows rain here');
+    expect(decide(wet, hours(0, 0, 0, 0), now, airport(1, false)).headline).toBe('Radar shows rain here');
   });
   it('admits when radar misses part of the area', () => {
     expect(decide(radar({ partial: true }), hours(0, 0, 0, 0), now).detail).toContain('doesn’t cover the whole area');

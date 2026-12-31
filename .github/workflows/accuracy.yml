@@ -1,0 +1,46 @@
+name: Log radar accuracy
+
+# Compares the radar reading with rain gauges every hour and adds one line to
+# accuracy.jsonl on the "accuracy" branch. Does nothing until HELPER_URL is set.
+on:
+  schedule:
+    - cron: '25 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: accuracy
+
+jobs:
+  score:
+    if: vars.HELPER_URL != ''
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Fetch the log
+        run: git fetch origin accuracy && git show origin/accuracy:accuracy.jsonl > "$RUNNER_TEMP/accuracy.jsonl" || rm -f "$RUNNER_TEMP/accuracy.jsonl"
+      - run: npm run score -- "$HELPER_URL" "$RUNNER_TEMP/accuracy.jsonl"
+        env:
+          HELPER_URL: ${{ vars.HELPER_URL }}
+      - name: Save the log
+        run: |
+          if [ ! -f "$RUNNER_TEMP/accuracy.jsonl" ]; then exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if git rev-parse --verify --quiet origin/accuracy; then
+            git switch --force -C accuracy origin/accuracy
+          else
+            git switch --orphan accuracy
+          fi
+          cp "$RUNNER_TEMP/accuracy.jsonl" accuracy.jsonl
+          git add accuracy.jsonl
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -m "Log radar accuracy"
+          git push origin accuracy

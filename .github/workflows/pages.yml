@@ -25,6 +25,9 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npm run build
+        env:
+          # Set under Settings, Secrets and variables, Actions, Variables. Empty means no ground checks.
+          VITE_HELPER_URL: ${{ vars.HELPER_URL }}
       # GitHub's Ubuntu image ships with Chrome, which the tests use.
       - run: npm run test:e2e
       - uses: actions/upload-pages-artifact@v3

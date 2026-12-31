@@ -1,6 +1,7 @@
+import type { NearbyEvidence } from './evidence';
 import type { HourAgreement } from './models';
 import { LEVELS, RAIN_LEVEL, type RadarReading } from './radar';
-import { fmtRange, fmtTime } from './time';
+import { fmtRange, fmtTime, MINUTE } from './time';
 
 export type Tone = 'dry' | 'unsure' | 'rain' | 'unknown';
 export interface Verdict { tone: Tone; headline: string; detail: string }
@@ -24,9 +25,44 @@ function outlook(hours: HourAgreement[]): { kind: 'likely' | 'split' | 'dry'; ho
   return split ? { kind: 'split', hour: split, last } : { kind: 'dry', hour: last, last };
 }
 
-/** Turns the evidence into one plain answer. Radar speaks for now, models for later. */
-export function decide(radar: RadarReading, hours: HourAgreement[] | null, now: number): Verdict {
+const people = (n: number) => `${n} ${n === 1 ? 'person' : 'people'} nearby`;
+
+/** A visitor's report older than this, compared with the radar picture, is about earlier weather. */
+const REPORT_LAG = 15 * MINUTE;
+/** An airport only speaks for its own surroundings, and only briefly. */
+const AIRPORT_KM = 5;
+const AIRPORT_LAG = 30 * MINUTE;
+
+/**
+ * What someone on the ground says about the moment of the radar picture.
+ * Gauges are left out because they cover the past hour, and a dry airport
+ * because a small shower can easily miss the runway.
+ */
+function witness(nearby: NearbyEvidence | null, moment: number): { raining: boolean; text: string } | null {
+  const reports = (nearby?.reports ?? []).filter((r) => r.time >= moment - REPORT_LAG);
+  const wet = reports.filter((r) => r.raining).length;
+  const dry = reports.length - wet;
+  if (wet !== dry) {
+    const latest = Math.max(...reports.map((r) => r.time));
+    return { raining: wet > dry, text: `${people(Math.max(wet, dry))} reported ${wet > dry ? 'rain' : 'no rain'}, latest at ${fmtTime(latest)}.` };
+  }
+  const a = nearby?.airport;
+  if (!a?.raining || a.km > AIRPORT_KM || Math.abs(a.time - moment) > AIRPORT_LAG) return null;
+  return { raining: true, text: `${a.name}, ${Math.max(1, Math.round(a.km))} km away, reported rain at ${fmtTime(a.time)}.` };
+}
+
+/** Turns the evidence into one plain answer. Radar speaks for now, models for later, and witnesses confirm or question the radar. */
+export function decide(radar: RadarReading, hours: HourAgreement[] | null, now: number, nearby: NearbyEvidence | null = null): Verdict {
   const ahead = hours?.length ? outlook(hours) : null;
+  const seenBy = witness(nearby, radar.status === 'ok' ? radar.time : now);
+  const radarRain = radar.status === 'ok' && radar.overhead >= RAIN_LEVEL;
+  if (seenBy?.raining && !radarRain) {
+    const contrast = radar.status === 'ok' ? 'Radar doesn’t show it, and it can miss small showers.' : 'There’s no radar reading to compare it with.';
+    const later = !ahead ? 'The forecast didn’t load.'
+      : ahead.kind === 'dry' ? 'Few or no forecast models show rain in the next few hours.'
+      : `${count(ahead.hour)} show rain ${fmtRange(ahead.hour.start, ahead.hour.end)}.`;
+    return { tone: ahead?.kind === 'likely' ? 'rain' : 'unsure', headline: 'Rain reported near here', detail: `${seenBy.text} ${contrast} ${later}` };
+  }
 
   if (radar.status !== 'ok') {
     const why = {
@@ -48,7 +84,10 @@ export function decide(radar: RadarReading, hours: HourAgreement[] | null, now: 
     const next = !ahead ? 'The forecast didn’t load.'
       : clears ? `Most models are dry from ${fmtTime(clears.start)}, though showers can stop sooner.`
       : 'Models don’t show a clear dry spell in the next few hours.';
-    return { tone: 'rain', headline: 'It’s raining here now', detail: `Radar showed ${LEVELS[radar.overhead]} rain overhead at ${seen}. ${next}` };
+    const shown = `Radar showed ${LEVELS[radar.overhead]} rain overhead at ${seen}.`;
+    if (seenBy && !seenBy.raining) return { tone: 'unsure', headline: 'Radar shows rain, but it may be dry', detail: `${shown} ${seenBy.text}` };
+    // Radar alone is often wrong about rain reaching the ground, so only a witness earns the stronger claim.
+    return { tone: 'rain', headline: seenBy ? 'It’s raining here now' : 'Radar shows rain here', detail: `${shown} ${seenBy ? seenBy.text + ' ' : ''}${next}` };
   }
 
   const near = radar.nearby;
