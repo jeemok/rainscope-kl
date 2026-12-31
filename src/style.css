@@ -132,6 +132,9 @@ h1 { font-size: 1.25rem; font-weight: 650; }
 .gauges i { border-radius: 50%; border: 2px solid #fff; }
 .g-wet { background: #0b5bd3; } .g-dry { background: #fff; }
 
+.two { display: none; flex-basis: 100%; order: 1; }
+@media (pointer: coarse) { .two { display: block; } }
+
 /* ---- Below ---- */
 .look { padding: 2.5rem 1.25rem 0; max-width: 46rem; display: grid; gap: 1rem; justify-items: start; }
 .cameras { width: 100%; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); gap: 1rem; }

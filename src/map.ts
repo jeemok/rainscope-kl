@@ -17,7 +17,10 @@ export class RainMap {
   private canvas = L.canvas({ padding: 0.3 });
 
   constructor(el: HTMLElement, lat: number, lon: number, onPick: (lat: number, lon: number) => void) {
-    this.map = L.map(el, { minZoom: 5, maxZoom: 16, maxBounds: bounds.pad(0.1), scrollWheelZoom: true }).setView([lat, lon], 9);
+    // The map sits in the middle of the page on small screens, so one finger or the wheel must scroll past it. Two fingers still move it.
+    const touch = matchMedia('(pointer: coarse)').matches;
+    const beside = matchMedia('(min-width: 60rem)').matches;
+    this.map = L.map(el, { minZoom: 5, maxZoom: 16, maxBounds: bounds.pad(0.1), dragging: !touch, scrollWheelZoom: beside }).setView([lat, lon], 9);
     L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
       className: 'base', maxZoom: 19,
       attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
