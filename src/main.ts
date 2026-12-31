@@ -398,14 +398,25 @@ for (const button of document.querySelectorAll<HTMLButtonElement>('.report butto
     );
   });
 
+let wazeInView = false;
+
 /** Waze's own embed. Only a new place reloads it, so the regular refresh never interrupts someone using it. */
 function showWaze() {
-  const frame = el('iframe', { title: `Waze traffic map around ${place.name}`, allowFullscreen: true, loading: 'lazy' });
+  if (!wazeInView) return;
+  const frame = el('iframe', { title: `Waze traffic map around ${place.name}`, allowFullscreen: true });
   frame.allow = 'geolocation; fullscreen'; // for Waze's own "your location" button
   frame.src = `https://embed.waze.com/iframe?zoom=14&lat=${place.lat}&lon=${place.lon}&pin=1`;
   // A new frame each time: changing the address of an old one would add steps to the Back button.
   $('waze').replaceChildren(frame);
 }
+
+// Waze downloads about 3.5 MB, so it waits until someone scrolls near it. The browser's own lazy loading starts far too early.
+new IntersectionObserver((entries, observer) => {
+  if (!entries.some((e) => e.isIntersecting)) return;
+  observer.disconnect();
+  wazeInView = true;
+  showWaze();
+}, { rootMargin: '100px' }).observe($('waze'));
 
 $('share').addEventListener('click', async () => {
   const url = new URL(placeToUrl(place), location.href).href;
@@ -423,7 +434,6 @@ const map = new RainMap($('map'), place.lat, place.lon, (lat, lon) => void choos
 $('place').textContent = place.name;
 if (placeFromUrl(location.search)) nameTab();
 renderRecent();
-showWaze();
 void check(true);
 void loadWarnings();
 

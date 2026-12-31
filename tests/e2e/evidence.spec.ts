@@ -71,11 +71,21 @@ test('a helper that never answers does not delay the answer', async ({ page }) =
   await expect(page.locator('#ground')).toHaveText('Loading ground readings…');
 });
 
-test('Waze shows by itself, follows the place, and survives a refresh', async ({ page }) => {
+test('Waze appears on scroll without a click, follows the place, and survives a refresh', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
   await withHelper(page, {});
-  await open(page);
+  const requests = await open(page, {}, '?place=Ipoh&lat=4.5975&lon=101.0901&state=Perak');
   const frame = page.locator('#waze iframe');
-  await expect(frame).toHaveAttribute('src', /embed\.waze\.com\/iframe\?zoom=14&lat=3\.139/);
+  await page.getByRole('button', { name: 'Use my location' }).waitFor();
+  await page.evaluate(() => new Promise((done) => setTimeout(done, 300)));
+  await expect(frame).toHaveCount(0);
+  expect(requests.filter((u) => u.includes('waze.com'))).toEqual([]);
+  // A place chosen before scrolling is the one that loads.
+  await page.getByLabel('Town, venue or postcode').fill('Bangsar');
+  await page.keyboard.press('Enter');
+  await page.getByRole('button', { name: /^Bangsar\s*Kuala/ }).click();
+  await page.locator('#waze').scrollIntoViewIfNeeded();
+  await expect(frame).toHaveAttribute('src', /embed\.waze\.com\/iframe\?zoom=14&lat=3\.13&lon=101\.67/);
   await expect(frame).toHaveAttribute('allow', /geolocation/);
   await page.getByLabel('Town, venue or postcode').fill('50450');
   await page.keyboard.press('Enter');
