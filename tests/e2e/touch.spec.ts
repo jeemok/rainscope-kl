@@ -9,15 +9,25 @@ test.describe('on a phone', () => {
   let cdp: CDPSession;
   test.beforeEach(async ({ page }) => { cdp = await page.context().newCDPSession(page); });
 
+  // Chrome's own simulated scroll sends no finger movement on GitHub's machines, so send the touches one by one.
+  async function swipeUp(page: Page, from: number, distance: number) {
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: 195, y: from }] });
+    for (let moved = 20; moved <= distance; moved += 20) {
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: 195, y: from - moved }] });
+      await page.waitForTimeout(16);
+    }
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  }
+
   test('swiping on the map scrolls past it, and Waze appears', async ({ page }) => {
     await open(page);
     await page.evaluate(() => document.querySelector('#map')!.scrollIntoView({ block: 'center' }));
     const box = (await page.locator('#map').boundingBox())!;
     const before = await page.evaluate(() => scrollY);
-    await cdp.send('Input.synthesizeScrollGesture', { x: 195, y: box.y + 250, yDistance: -220, speed: 1500, gestureSourceType: 'touch' });
+    await swipeUp(page, box.y + 250, 200);
     await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(before + 100);
     for (let i = 0; i < 8 && !(await page.locator('#waze iframe').count()); i++)
-      await cdp.send('Input.synthesizeScrollGesture', { x: 195, y: 600, yDistance: -400, speed: 1500, gestureSourceType: 'touch' });
+      await swipeUp(page, 600, 400);
     await expect(page.locator('#waze iframe')).toHaveCount(1);
   });
 
