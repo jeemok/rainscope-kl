@@ -42,6 +42,7 @@ main[data-tone='rain'] { --ground: var(--monsoon); --on: #fff; }
 .brand { font-size: 1.25rem; font-weight: 800; letter-spacing: -.02em; }
 .bar { display: grid; gap: .5rem; }
 .brand { min-height: 2.75rem; display: flex; align-items: center; }
+.brand a { min-width: 2.75rem; min-height: 2.75rem; display: grid; place-items: center; font-size: 1rem; font-weight: 650; letter-spacing: 0; }
 #search { position: relative; display: flex; flex-wrap: wrap; gap: .5rem; }
 #search input {
   flex: 1 1 11rem; min-width: 0; min-height: 2.75rem; padding: .35rem .75rem;
@@ -72,6 +73,10 @@ h1 { font-size: 1.25rem; font-weight: 650; }
 .detail { font-size: 1.125rem; max-width: 34em; }
 .alert { padding: .75rem 1rem; background: var(--hibiscus); color: #fff; border-radius: 4px; font-weight: 600; }
 
+/* Malay answers run longer. */
+:lang(ms) .headline { font-size: clamp(2.3rem, 10vw, 4rem); max-width: 14ch; }
+:lang(ms) .dots { min-height: 8.9rem; }
+
 /* ---- Evidence strip: solid bars were observed, dots are predicted ---- */
 .strip { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.25rem; }
 .strip h2 { font-size: 1rem; font-weight: 650; margin-bottom: .5rem; }
@@ -96,7 +101,7 @@ h1 { font-size: 1.25rem; font-weight: 650; }
 .dots .stack { display: flex; flex-direction: column-reverse; gap: 3px; height: 6rem; }
 .dots .stack i { width: 9px; height: 9px; border: 1.5px solid currentColor; border-radius: 50%; }
 .dots .stack i.wet { background: currentColor; }
-.dots .hour { width: 100%; margin-top: 2px; padding-top: .3rem; font-size: .875rem; text-align: center; border-top: 2px dotted currentColor; }
+.dots .hour { white-space: pre-line; line-height: 1.25; width: 100%; margin-top: 2px; padding-top: .3rem; font-size: .875rem; text-align: center; border-top: 2px dotted currentColor; }
 .dots > p { font-size: .9375rem; }
 .key { font-size: .9375rem; }
 .foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem; font-size: .9375rem; }
@@ -177,6 +182,7 @@ footer { padding: 2rem 1.25rem 3rem; font-size: .9375rem; display: grid; gap: .5
   }
   .warnings { grid-area: warnings; } .about { grid-area: about; } .look { grid-area: look; max-width: none; }
   .headline { font-size: clamp(3.75rem, 6.2vw, 6.5rem); }
+  :lang(ms) .headline { font-size: clamp(3rem, 5vw, 5.25rem); }
   .strip { grid-template-columns: 1fr 1fr; gap: 1.5rem; }
   .quiet .bars { height: 4rem; min-height: 4rem; }
   .warnings, .about, .look { padding-inline: 2.5rem; }
@@ -190,6 +196,7 @@ footer { padding: 2rem 1.25rem 3rem; font-size: .9375rem; display: grid; gap: .5
   .verdict { padding-top: .25rem; }
   /* Room for a typical answer, so nothing jumps when it arrives. */
   main[data-tone='loading'] .headline { min-height: 2em; }
+  :lang(ms) main[data-tone='loading'] .headline { min-height: 3em; }
   main[data-tone='loading'] .detail { min-height: 3em; }
   .foot { flex-wrap: nowrap; }
 }

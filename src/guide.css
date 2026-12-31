@@ -8,6 +8,8 @@ header, main, footer { padding-inline: max(1.25rem, calc((100vw - 64rem) / 2)); 
 header { background: #8cc6f2; padding-block: 1rem 2.5rem; }
 nav { display: flex; align-items: center; justify-content: space-between; margin-bottom: 2.5rem; }
 .brand { font-size: 1.25rem; font-weight: 800; letter-spacing: -.02em; text-decoration: none; padding-block: .6rem; }
+nav span { display: flex; gap: .5rem; }
+.lang { min-width: 2.75rem; display: grid; place-items: center; font-weight: 650; }
 .button { min-height: 2.75rem; display: flex; align-items: center; padding: .35rem .9rem; border-radius: 4px; background: var(--ink); color: #fff; font-weight: 650; text-decoration: none; }
 h1 { font-size: clamp(2.6rem, 8vw, 5rem); font-weight: 850; line-height: 1; letter-spacing: -.035em; max-width: 13ch; text-wrap: balance; }
 .lead { margin-top: 1.25rem; font-size: 1.25rem; max-width: 38em; }

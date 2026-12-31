@@ -1,6 +1,7 @@
 import type { NearbyEvidence } from './evidence';
 import type { HourAgreement } from './models';
-import { LEVELS, RAIN_LEVEL, type RadarReading } from './radar';
+import { RAIN_LEVEL, type RadarReading } from './radar';
+import { T } from './text';
 import { fmtRange, fmtTime, MINUTE } from './time';
 
 /** "later" is dry now with rain likely. "rain" is kept for rain at the moment. */
@@ -15,7 +16,7 @@ const CLOSE_KM = 20;
 const share = (h: HourAgreement) => h.wet / h.total;
 const likely = (h: HourAgreement) => share(h) >= 0.6;
 const unlikely = (h: HourAgreement) => share(h) <= 0.3;
-const count = (h: HourAgreement) => `${h.wet} of ${h.total} forecast models`;
+const count = (h: HourAgreement) => T.models(h.wet, h.total);
 
 function outlook(hours: HourAgreement[]): { kind: 'likely' | 'split' | 'dry'; hour: HourAgreement; last: HourAgreement } {
   const ahead = hours.slice(0, HORIZON);
@@ -25,8 +26,6 @@ function outlook(hours: HourAgreement[]): { kind: 'likely' | 'split' | 'dry'; ho
   const split = ahead.filter((h) => !unlikely(h)).sort((a, b) => share(b) - share(a))[0];
   return split ? { kind: 'split', hour: split, last } : { kind: 'dry', hour: last, last };
 }
-
-const people = (n: number) => `${n} ${n === 1 ? 'person' : 'people'} nearby`;
 
 /** A visitor's report older than this, compared with the radar picture, is about earlier weather. */
 const REPORT_LAG = 15 * MINUTE;
@@ -45,11 +44,11 @@ function witness(nearby: NearbyEvidence | null, moment: number): { raining: bool
   const dry = reports.length - wet;
   if (wet !== dry) {
     const latest = Math.max(...reports.map((r) => r.time));
-    return { raining: wet > dry, text: `${people(Math.max(wet, dry))} reported ${wet > dry ? 'rain' : 'no rain'}, latest at ${fmtTime(latest)}.` };
+    return { raining: wet > dry, text: T.people(Math.max(wet, dry), wet > dry, fmtTime(latest)) };
   }
   const a = nearby?.airport;
   if (!a?.raining || a.km > AIRPORT_KM || Math.abs(a.time - moment) > AIRPORT_LAG) return null;
-  return { raining: true, text: `${a.name}, ${Math.max(1, Math.round(a.km))} km away, reported rain at ${fmtTime(a.time)}.` };
+  return { raining: true, text: T.airportRain(T.airport(a.name), Math.max(1, Math.round(a.km)), fmtTime(a.time)) };
 }
 
 /** Turns the evidence into one plain answer. Radar speaks for now, models for later, and witnesses confirm or question the radar. */
@@ -58,56 +57,52 @@ export function decide(radar: RadarReading, hours: HourAgreement[] | null, now: 
   const seenBy = witness(nearby, radar.status === 'ok' ? radar.time : now);
   const radarRain = radar.status === 'ok' && radar.overhead >= RAIN_LEVEL;
   if (seenBy?.raining && !radarRain) {
-    const contrast = radar.status === 'ok' ? 'Radar doesn’t show it, and it can miss small showers.' : 'There’s no radar reading to compare it with.';
-    const later = !ahead ? 'The forecast didn’t load.'
-      : ahead.kind === 'dry' ? 'Few or no forecast models show rain in the next few hours.'
-      : `${count(ahead.hour)} show rain ${fmtRange(ahead.hour.start, ahead.hour.end)}.`;
-    return { tone: ahead?.kind === 'likely' ? 'rain' : 'unsure', headline: 'Rain reported near here', detail: `${seenBy.text} ${contrast} ${later}` };
+    const contrast = radar.status === 'ok' ? T.radarMisses : T.noRadarToCompare;
+    const later = !ahead ? T.forecastFailed
+      : ahead.kind === 'dry' ? T.fewModelsSoon
+      : T.modelsShow(count(ahead.hour), fmtRange(ahead.hour.start, ahead.hour.end));
+    return { tone: ahead?.kind === 'likely' ? 'rain' : 'unsure', headline: T.head.reported, detail: `${seenBy.text} ${contrast} ${later}` };
   }
 
   if (radar.status !== 'ok') {
-    const why = {
-      stale: 'The latest radar picture is too old to use',
-      'no-coverage': 'Radar doesn’t reach this spot',
-      error: 'Radar didn’t load',
-    }[radar.status];
-    if (!ahead) return { tone: 'unknown', headline: 'Can’t tell right now', detail: `${why}, and the forecast didn’t load. Check your connection and try again.` };
-    const note = `${why}, so this is forecast only.`;
+    const why = T.radarProblem[radar.status];
+    if (!ahead) return { tone: 'unknown', headline: T.head.unknown, detail: T.nothingLoaded(why) };
+    const note = T.forecastOnly(why);
     const range = fmtRange(ahead.hour.start, ahead.hour.end);
-    if (ahead.kind === 'likely') return { tone: 'later', headline: `Rain likely ${range}`, detail: `${count(ahead.hour)} show rain then. ${note}` };
-    if (ahead.kind === 'split') return { tone: 'unsure', headline: `Might rain ${range}`, detail: `${count(ahead.hour)} show rain then. ${note}` };
-    return { tone: 'dry', headline: `Probably dry until ${fmtTime(ahead.last.end)}`, detail: `Few or no forecast models show rain. ${note}` };
+    if (ahead.kind === 'likely') return { tone: 'later', headline: T.head.likely(range), detail: `${T.modelsThen(count(ahead.hour))} ${note}` };
+    if (ahead.kind === 'split') return { tone: 'unsure', headline: T.head.might(range), detail: `${T.modelsThen(count(ahead.hour))} ${note}` };
+    return { tone: 'dry', headline: T.head.probablyDry(fmtTime(ahead.last.end)), detail: `${T.fewModels} ${note}` };
   }
 
   const seen = fmtTime(radar.time);
   if (radar.overhead >= RAIN_LEVEL) {
     const clears = hours?.find((h) => h.start > now && unlikely(h));
-    const next = !ahead ? 'The forecast didn’t load.'
-      : clears ? `Most models are dry from ${fmtTime(clears.start)}, though showers can stop sooner.`
-      : 'Models don’t show a clear dry spell in the next few hours.';
-    const shown = `Radar showed ${LEVELS[radar.overhead]} rain overhead at ${seen}.`;
-    if (seenBy && !seenBy.raining) return { tone: 'unsure', headline: 'Radar shows rain, but it may be dry', detail: `${shown} ${seenBy.text}` };
+    const next = !ahead ? T.forecastFailed
+      : clears ? T.clearsFrom(fmtTime(clears.start))
+      : T.noClearSpell;
+    const shown = T.overhead(T.levels[radar.overhead]!, seen);
+    if (seenBy && !seenBy.raining) return { tone: 'unsure', headline: T.head.doubtful, detail: `${shown} ${seenBy.text}` };
     // Radar alone is often wrong about rain reaching the ground, so only a witness earns the stronger claim.
-    return { tone: 'rain', headline: seenBy ? 'It’s raining here now' : 'Radar shows rain here', detail: `${shown} ${seenBy ? seenBy.text + ' ' : ''}${next}` };
+    return { tone: 'rain', headline: seenBy ? T.head.raining : T.head.radarRain, detail: `${shown} ${seenBy ? seenBy.text + ' ' : ''}${next}` };
   }
 
   const near = radar.nearby;
-  const nearText = near ? `The nearest rain at ${seen} was ${near.km} km to the ${near.direction}.`
-    : radar.partial ? `No rain seen nearby at ${seen}, but radar doesn’t cover the whole area.`
-    : `No rain within 40 km at ${seen}.`;
+  const nearText = near ? T.nearest(near.km, T.compass[near.direction]!, seen)
+    : radar.partial ? T.partial(seen)
+    : T.noneNear(seen);
   if (!ahead) {
-    return { tone: 'unsure', headline: near && near.km <= CLOSE_KM ? `Dry here, but rain is ${near.km} km away` : 'Dry here now', detail: `${nearText} The forecast didn’t load, so we can’t look ahead.` };
+    return { tone: 'unsure', headline: near && near.km <= CLOSE_KM ? T.head.dryNear(near.km) : T.head.dryNow, detail: `${nearText} ${T.cantLookAhead}` };
   }
   const range = fmtRange(ahead.hour.start, ahead.hour.end);
   const inProgress = ahead.hour.start <= now;
   if (ahead.kind === 'likely') {
-    return { tone: 'later', headline: inProgress ? 'Dry now, rain likely soon' : `Dry now, rain likely ${range}`, detail: `${count(ahead.hour)} show rain ${range}. ${nearText}` };
+    return { tone: 'later', headline: inProgress ? T.head.dryLikelySoon : T.head.dryLikely(range), detail: `${T.modelsShow(count(ahead.hour), range)} ${nearText}` };
   }
   if (near && near.km <= CLOSE_KM) {
-    return { tone: 'unsure', headline: `Dry here, but rain is ${near.km} km away`, detail: `Radar saw ${LEVELS[near.level]} rain to the ${near.direction} at ${seen}. We can’t say whether it’s heading your way.` };
+    return { tone: 'unsure', headline: T.head.dryNear(near.km), detail: T.sawNear(T.levels[near.level]!, T.compass[near.direction]!, seen) };
   }
   if (ahead.kind === 'split') {
-    return { tone: 'unsure', headline: inProgress ? 'Dry now, might rain soon' : `Dry now, might rain ${range}`, detail: `${count(ahead.hour)} show rain ${range}. ${nearText}` };
+    return { tone: 'unsure', headline: inProgress ? T.head.dryMightSoon : T.head.dryMight(range), detail: `${T.modelsShow(count(ahead.hour), range)} ${nearText}` };
   }
-  return { tone: 'dry', headline: `Dry now, likely until ${fmtTime(ahead.last.end)}`, detail: `Few or no forecast models show rain. ${nearText}` };
+  return { tone: 'dry', headline: T.head.dryUntil(fmtTime(ahead.last.end)), detail: `${T.fewModels} ${nearText}` };
 }

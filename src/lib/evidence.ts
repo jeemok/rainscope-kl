@@ -1,5 +1,6 @@
 import type { Airport, Gauge } from '../../helper/parse';
 import { get } from './http';
+import { T } from './text';
 import { fmtTime, MINUTE } from './time';
 
 export type { Airport, Gauge };
@@ -41,9 +42,9 @@ export interface GroundPoint { lat: number; lon: number; wet: boolean; label: st
 export function groundPoints(evidence: Evidence, now: number): GroundPoint[] {
   const at = ({ lat, lon }: { lat: number; lon: number }) => ({ lat, lon });
   return [
-    ...freshGauges(evidence, now).map((g) => ({ ...at(g), wet: g.mm >= GAUGE_WET_MM, label: `Rain gauge at ${g.name}: ${g.mm ? `${g.mm} mm` : 'no rain'} in the hour to ${fmtTime(g.time)}` })),
-    ...evidence.airports.filter((a) => fresh(a.time, now, AIRPORT_MAX_AGE)).map((a) => ({ ...at(a), wet: a.raining, label: `${a.name}: ${a.raining ? 'rain' : 'no rain'} at ${fmtTime(a.time)}` })),
-    ...evidence.reports.filter((r) => fresh(r.time, now, REPORT_MAX_AGE)).map((r) => ({ ...at(r), wet: r.raining, label: `A visitor said ${r.raining ? 'it was raining' : 'it was dry'} at ${fmtTime(r.time)} (not verified)` })),
+    ...freshGauges(evidence, now).map((g) => ({ ...at(g), wet: g.mm >= GAUGE_WET_MM, label: T.mapGauge(g.name, g.mm, fmtTime(g.time)) })),
+    ...evidence.airports.filter((a) => fresh(a.time, now, AIRPORT_MAX_AGE)).map((a) => ({ ...at(a), wet: a.raining, label: T.mapAirport(T.airport(a.name), a.raining, fmtTime(a.time)) })),
+    ...evidence.reports.filter((r) => fresh(r.time, now, REPORT_MAX_AGE)).map((r) => ({ ...at(r), wet: r.raining, label: T.mapVisitor(r.raining, fmtTime(r.time)) })),
   ];
 }
 

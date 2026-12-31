@@ -2,7 +2,7 @@
 
 Will it rain on me soon? Pick a spot in Malaysia and get one plain answer, with the evidence under it.
 
-Live site: https://jeemok.github.io/rainscope-kl/
+Live site: https://jeemok.github.io/rainscope-kl/ (Malay: https://jeemok.github.io/rainscope-kl/ms/)
 
 ## How it decides
 
@@ -31,6 +31,8 @@ The site is static: TypeScript, Vite and Leaflet, with no UI framework or API ke
 | Path | What it holds |
 | --- | --- |
 | `src/lib/` | Data sources and decision logic, with no page code |
+| `src/lib/text.ts` | All wording set by scripts, in English and Malay |
+| `ms/` | The Malay pages. Change them together with the English ones |
 | `src/map.ts` | The map and radar frames |
 | `src/main.ts` | Everything on the page |
 | `helper/` | The helper service (a Cloudflare Worker) and its station locations |

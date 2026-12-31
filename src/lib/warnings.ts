@@ -2,11 +2,12 @@ import { get } from './http';
 import { canonicalState } from './places';
 import { MINUTE, parseMyt } from './time';
 
-export interface Warning { title: string; text: string; issued: number | null; until: number; kind: 'land' | 'sea' }
+/** English decides what a warning is about. `ms` is MET's own Malay wording, only ever shown. */
+export interface Warning { title: string; text: string; ms?: { title: string; text: string }; issued: number | null; until: number; kind: 'land' | 'sea' }
 
 interface RawWarning {
-  warning_issue?: { issued?: string; title_en?: string };
-  valid_from?: string | null; valid_to?: string | null; text_en?: string | null;
+  warning_issue?: { issued?: string; title_en?: string; title_bm?: string };
+  valid_from?: string | null; valid_to?: string | null; text_en?: string | null; text_bm?: string | null;
 }
 
 /** Keeps warnings in force now. The feed also carries expired entries and "No Advisory" notices. */
@@ -22,7 +23,9 @@ export function parseWarnings(raw: RawWarning[], now: number): Warning[] {
     const same = found.get(title + text);
     if (same && same.until >= until) continue;
     const kind = !/over the states? of/i.test(text) && (/\bseas?\b/i.test(title) || /over the waters? of/i.test(text)) ? 'sea' : 'land';
-    found.set(title + text, { title, text, issued: parseMyt(w.warning_issue?.issued), until, kind });
+    const titleMs = w.warning_issue?.title_bm?.trim();
+    const textMs = w.text_bm?.trim();
+    found.set(title + text, { title, text, ...(titleMs && textMs ? { ms: { title: titleMs, text: textMs } } : {}), issued: parseMyt(w.warning_issue?.issued), until, kind });
   }
   return [...found.values()];
 }

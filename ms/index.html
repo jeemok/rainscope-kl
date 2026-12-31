@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="ms">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Radar hujan Malaysia: adakah hujan akan turun? | RainScope</title>
+<meta name="description" content="Pilih lokasi di Malaysia dan lihat sama ada hujan dijangka turun sebentar lagi. Gabungan radar hujan, lapan model ramalan dan amaran MET Malaysia. Percuma.">
+<meta name="theme-color" content="#d5dee6">
+<meta name="robots" content="index,follow,max-image-preview:large">
+<link rel="canonical" href="https://jeemok.github.io/rainscope-kl/ms/">
+<link rel="alternate" hreflang="en" href="https://jeemok.github.io/rainscope-kl/">
+<link rel="alternate" hreflang="ms" href="https://jeemok.github.io/rainscope-kl/ms/">
+<link rel="alternate" hreflang="x-default" href="https://jeemok.github.io/rainscope-kl/">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="manifest" href="/ms/manifest.webmanifest">
+<link rel="alternate" type="text/plain" href="/llms.txt" title="Ringkasan RainScope dalam teks biasa (Inggeris)">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="RainScope Malaysia">
+<meta property="og:title" content="Adakah hujan akan turun? | RainScope Malaysia">
+<meta property="og:description" content="Pilih lokasi di Malaysia dan lihat sama ada hujan dijangka turun sebentar lagi. Gabungan radar hujan, lapan model ramalan dan amaran MET Malaysia. Percuma.">
+<meta property="og:url" content="https://jeemok.github.io/rainscope-kl/ms/">
+<meta property="og:locale" content="ms_MY">
+<meta property="og:image" content="https://jeemok.github.io/rainscope-kl/share-ms.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="RainScope Malaysia: adakah hujan akan turun?">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "WebApplication",
+  "name": "RainScope Malaysia",
+  "url": "https://jeemok.github.io/rainscope-kl/ms/",
+  "applicationCategory": "WeatherApplication",
+  "operatingSystem": "Any",
+  "browserRequirements": "Memerlukan JavaScript",
+  "isAccessibleForFree": true,
+  "inLanguage": "ms",
+  "description": "Semakan hujan untuk mana-mana lokasi di Malaysia, menggabungkan radar terkini, lapan model ramalan, tolok hujan dan amaran MET Malaysia.",
+  "image": "https://jeemok.github.io/rainscope-kl/share-ms.png",
+  "sameAs": "https://github.com/jeemok/rainscope-kl",
+  "offers": { "@type": "Offer", "price": "0", "priceCurrency": "MYR" },
+  "areaServed": { "@type": "Country", "name": "Malaysia" }
+}
+</script>
+<script type="module" src="/src/main.ts"></script>
+</head>
+<body>
+<main data-tone="loading">
+  <section class="answer" id="answer">
+    <header class="bar">
+      <p class="brand">RainScope <a data-lang href="/rainscope-kl/" hreflang="en" aria-label="EN, English">EN</a></p>
+      <form id="search" role="search">
+        <label class="sr" for="query">Bandar, tempat atau poskod di Malaysia</label>
+        <input id="query" type="search" autocomplete="off" enterkeyhint="search" placeholder="Bandar, tempat atau poskod">
+        <button type="submit">Cari</button>
+        <button type="button" id="locate">Guna lokasi saya</button>
+        <div id="results" class="results" hidden></div>
+      </form>
+    </header>
+
+    <div class="verdict" id="verdict" aria-live="polite" aria-atomic="true">
+      <h1><span id="place">Kuala Lumpur</span>: hujan akan turun?</h1>
+      <!-- Live readings stay out of search snippets, where they would be out of date. -->
+      <div data-nosnippet>
+        <p class="headline" id="headline">Menyemak hujan…</p>
+        <p class="detail" id="detail">Membaca radar dan ramalan.</p>
+      </div>
+    </div>
+    <div class="alert" id="alert" data-nosnippet hidden></div>
+
+    <div class="strip" data-nosnippet>
+      <section class="past quiet" aria-labelledby="past-title">
+        <h2 id="past-title">Dikesan radar</h2>
+        <p class="note" id="past-note">Memuatkan radar…</p>
+        <div class="bars" id="bars"></div>
+        <p class="axis" id="past-axis"></p>
+      </section>
+      <section class="next" aria-labelledby="next-title">
+        <h2 id="next-title">Model yang menunjukkan hujan</h2>
+        <ol class="dots" id="dots"></ol>
+      </section>
+    </div>
+    <p class="key" id="key">Setiap titik ialah satu model ramalan. Titik penuh bermaksud model itu menunjukkan hujan pada jam tersebut.</p>
+
+    <div class="foot" data-nosnippet>
+      <p id="updated"></p>
+      <button type="button" id="share">Kongsi lokasi ini</button>
+    </div>
+    <nav class="recent" id="recent" aria-label="Lokasi terkini" hidden></nav>
+  </section>
+
+  <section class="mapside" aria-label="Peta radar hujan">
+    <div id="map"></div>
+    <div class="player">
+      <button type="button" id="play" disabled>Main semula 2 jam terakhir</button>
+      <p id="frame">Memuatkan radar…</p>
+      <p class="two">Guna dua jari untuk menggerakkan peta.</p>
+      <p class="scale" aria-label="Warna radar"><span><i class="s-light"></i>Ringan</span><span><i class="s-moderate"></i>Sederhana</span><span><i class="s-heavy"></i>Lebat</span></p>
+      <p class="scale gauges" id="gauge-key" hidden><span><i class="g-wet"></i>Hujan di lapangan</span><span><i class="g-dry"></i>Kering</span></p>
+    </div>
+  </section>
+
+  <section class="nearby" id="nearby" data-nosnippet aria-labelledby="nearby-title" hidden>
+    <h2 id="nearby-title">Semakan di lapangan</h2>
+    <ul id="ground"></ul>
+    <div class="report">
+      <p>Hujan di tempat anda?</p>
+      <button type="button" data-raining="true">Ya, hujan</button>
+      <button type="button" data-raining="false">Tidak, kering</button>
+    </div>
+    <p class="fine">Laporan menggunakan lokasi anda, dibundarkan kepada kira-kira 1 km, dan dipadam dalam masa kira-kira sejam.</p>
+  </section>
+
+  <div class="below">
+  <section class="warnings" aria-labelledby="warn-title">
+    <h2 id="warn-title">Amaran MET Malaysia</h2>
+    <div id="warnings" data-nosnippet><p>Menyemak amaran…</p></div>
+  </section>
+
+  <section class="look" aria-labelledby="look-title">
+    <h2 id="look-title">Lihat keadaan sekitar</h2>
+    <div class="cameras" id="cameras" hidden></div>
+    <p>Peta ini disediakan oleh Waze, yang menerima lokasi yang dipaparkan. Peta ini menunjukkan trafik dan laporan pemandu. Peta ini mengikut tempat yang anda pilih. Ketik butang sasaran pada peta untuk melihat lokasi semasa anda.</p>
+    <div id="waze"></div>
+  </section>
+
+  <section class="about" aria-labelledby="about-title">
+    <h2 id="about-title">Bagaimana RainScope berfungsi</h2>
+    <h3>Bagaimanakah RainScope menentukan sama ada hujan akan turun?</h3>
+    <p>RainScope menggabungkan radar 2 jam terakhir, lapan model ramalan, serta bacaan tolok hujan dan lapangan terbang berdekatan. Laman ini percuma, meliputi seluruh Malaysia dan tidak memerlukan pendaftaran.</p>
+    <h3>Apakah yang ditunjukkan oleh radar?</h3>
+    <p>Bar menunjukkan hujan yang dikesan dalam lingkungan kira-kira 2 km dari lokasi anda. Imej baharu tiba setiap 10 minit, jadi hujan yang baru bermula mungkin belum kelihatan. Gema yang lemah sering kering sebelum sampai ke tanah.</p>
+    <h3>Sejauh manakah ramalan ini boleh dipercayai?</h3>
+    <p>Anggap ramalan sebagai jangkaan, bukan kepastian. Kami mengira berapa daripada lapan model cuaca yang menunjukkan sekurang-kurangnya 0.5 mm hujan bagi setiap jam. Jika model tidak sependapat, keyakinan anda pun patut berkurang. Kiraan ini bukan kebarangkalian.</p>
+    <h3>Betulkah hujan sedang turun di lapangan?</h3>
+    <p>Tolok hujan dan lapangan terbang membantu mengesahkannya, jika ada berdekatan. Tolok mengukur hujan sepanjang sejam lalu, bukan pada minit ini, manakala lapangan terbang melaporkan cuaca di landasan. Laporan pelawat tidak disahkan.</p>
+    <h3>Mengapa di sini kering sedangkan kawasan berdekatan hujan?</h3>
+    <p>Hujan tropika sering turun di kawasan kecil. Satu jalan boleh banjir sedangkan jalan sebelah kekal kering, dan mungkin tiada tolok hujan tepat di lokasi anda.</p>
+    <h3>Bilakah musim hujan?</h3>
+    <p>Bergantung pada lokasi anda. Lihat <a href="/rainscope-kl/ms/bila-musim-hujan-di-malaysia/">bila musim hujan di Malaysia, bulan demi bulan</a>.</p>
+    <h3>Adakah ini perkhidmatan amaran rasmi?</h3>
+    <p>Tidak. Untuk keputusan berkaitan keselamatan, ikuti <a href="https://www.met.gov.my/">MET Malaysia</a>, dan semak <a href="https://publicinfobanjir.water.gov.my/">Public Infobanjir</a> untuk maklumat sungai dan banjir.</p>
+  </section>
+  </div>
+</main>
+<footer>
+  <p>Data radar cuaca oleh <a href="https://www.rainviewer.com/">RainViewer</a>. Ramalan oleh <a href="https://open-meteo.com/">Open-Meteo</a>. <span id="camera-credit" lang="en" hidden>Contains information from Traffic Images, accessed today from the Land Transport Authority through data.gov.sg, which is made available under the terms of the <a href="https://data.gov.sg/open-data-licence">Singapore Open Data Licence version 1.0</a>.</span> <span id="gauge-credit" hidden>Tolok hujan oleh JPS <a href="https://publicinfobanjir.water.gov.my/">Public Infobanjir</a>.</span> <span id="ground-credit" hidden>Laporan lapangan terbang daripada <a href="https://aviationweather.gov/">aviationweather.gov</a>.</span> Amaran oleh MET Malaysia melalui <a href="https://developer.data.gov.my/">data.gov.my</a>. Peta dan nama tempat © <a href="https://www.openstreetmap.org/copyright">penyumbang OpenStreetMap</a>.</p>
+  <p><a data-lang href="/rainscope-kl/" hreflang="en" lang="en">This site in English</a></p>
+  <p>RainScope percuma dan bebas. <a href="https://github.com/jeemok/rainscope-kl">Lihat kod sumber</a></p>
+</footer>
+<div class="toast" id="toast" role="status"></div>
+<noscript><p>RainScope memerlukan JavaScript untuk memuatkan radar dan ramalan. Anda boleh semak amaran di laman <a href="https://www.met.gov.my/">MET Malaysia</a>.</p></noscript>
+</body>
+</html>

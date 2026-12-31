@@ -52,7 +52,7 @@ test('changing place fetches fresh radar', async ({ page }) => {
 test('icon, manifest and summary links resolve', async ({ page, request }) => {
   await page.route(/^https:/, (r) => r.abort());
   await page.goto('./');
-  const links = await page.locator('link[rel=icon], link[rel=manifest], link[rel=alternate]').evaluateAll((l) => l.map((x) => (x as HTMLLinkElement).href));
+  const links = await page.locator('link[rel=icon], link[rel=manifest], link[rel=alternate]:not([hreflang])').evaluateAll((l) => l.map((x) => (x as HTMLLinkElement).href));
   expect(links).toHaveLength(3);
   for (const link of links) {
     const response = await request.get(link);

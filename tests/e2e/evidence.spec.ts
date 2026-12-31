@@ -106,3 +106,13 @@ for (const width of [320, 375, 1440])
     await open(page);
     expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
   });
+
+test('ground readings are in Malay on the Malay page', async ({ page }) => {
+  await withHelper(page, {
+    gauges: [{ name: 'Leboh Pasar', lat: 3.15, lon: 101.69, mm: 2, time: NOW - 20 * MIN }],
+    airports: [{ name: 'Malacca airport', lat: 3.12, lon: 101.68, raining: true, time: NOW - 5 * MIN }],
+  });
+  await open(page, {}, 'ms/');
+  await expect(page.locator('#ground li')).toHaveText(['Lapangan Terbang Melaka, 2 km dari sini: hujan pada 2 petang.', 'Tolok hujan di Leboh Pasar, 1 km dari sini: 2 mm dalam sejam hingga 1:45 tengah hari.']);
+  await expect(headline(page)).toHaveText('Hujan dilaporkan berdekatan');
+});

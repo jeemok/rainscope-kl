@@ -6,7 +6,7 @@
 - Guide to Malaysia’s wettest and driest months, by city: https://jeemok.github.io/rainscope-kl/when-does-it-rain-in-malaysia/
 - Source code: https://github.com/jeemok/rainscope-kl
 - Data sources and terms: https://github.com/jeemok/rainscope-kl/blob/main/SOURCES.md
-- Language: English (Malaysia)
+- Languages: English, and Malay at https://jeemok.github.io/rainscope-kl/ms/ (guide: https://jeemok.github.io/rainscope-kl/ms/bila-musim-hujan-di-malaysia/)
 - Coverage: Peninsular Malaysia, Sabah and Sarawak
 - Last reviewed: 2026-12-31
 

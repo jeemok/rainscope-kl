@@ -4,7 +4,8 @@ import { fetchCameras } from './lib/cameras';
 import { around, fetchEvidence, GAUGE_WET_MM, groundPoints, HELPER, sendReport, type Evidence, type NearbyEvidence } from './lib/evidence';
 import { fetchAgreement, type HourAgreement } from './lib/models';
 import { DEFAULT_PLACE, describe, inBounds, placeFromUrl, placeToUrl, recentPlaces, rememberPlace, search, type Place } from './lib/places';
-import { fetchRadarIndex, LEVELS, RAIN_LEVEL, readRadar, type RadarIndex, type RadarReading } from './lib/radar';
+import { fetchRadarIndex, RAIN_LEVEL, readRadar, type RadarIndex, type RadarReading } from './lib/radar';
+import { T } from './lib/text';
 import { fmtHour, fmtRange, fmtTime, fmtWhen, MINUTE } from './lib/time';
 import { decide } from './lib/verdict';
 import { fetchWarnings, namesState, type Warning, type WarningCheck } from './lib/warnings';
@@ -39,7 +40,7 @@ function toast(message: string) {
 /* ---------- Rendering ---------- */
 
 /** Names the place but never the live answer, which search engines and bookmarks would keep long after it changed. */
-const nameTab = () => { document.title = `${place.name}: will it rain soon? | RainScope`; };
+const nameTab = () => { document.title = T.tab(T.place(place.name)); };
 
 function renderVerdict(radar: RadarReading, hours: HourAgreement[] | null, nearby: NearbyEvidence | null) {
   const verdict = decide(radar, hours, Date.now(), nearby);
@@ -58,19 +59,18 @@ function renderGround(nearby: NearbyEvidence | null) {
   $('gauge-credit').hidden = !loaded || !(evidence as Evidence).gauges.length;
   if (!HELPER) return;
   const line = (wet: boolean, text: string) => el('li', { className: wet ? 'wet' : '', textContent: text });
-  const km = (n: number) => `${Math.max(1, Math.round(n))} km away`;
+  const km = (n: number) => Math.max(1, Math.round(n));
   const lines: HTMLElement[] = [];
   if (nearby?.reports.length) {
     const raining = nearby.reports.filter((r) => r.raining).length;
     const dry = nearby.reports.length - raining;
     const time = Math.max(...nearby.reports.map((r) => r.time));
-    const said = [raining && `${raining} said raining`, dry && `${dry} said dry`].filter(Boolean).join(', ');
-    lines.push(line(raining > dry, `Visitor reports within 3 km: ${said}. Latest at ${fmtTime(time)}.`));
+    lines.push(line(raining > dry, T.visitors(raining, dry, fmtTime(time))));
   }
-  if (nearby?.airport) lines.push(line(nearby.airport.raining, `${nearby.airport.name}, ${km(nearby.airport.km)}: ${nearby.airport.raining ? 'rain' : 'no rain'} at ${fmtTime(nearby.airport.time)}.`));
+  if (nearby?.airport) lines.push(line(nearby.airport.raining, T.airportLine(T.airport(nearby.airport.name), km(nearby.airport.km), nearby.airport.raining, fmtTime(nearby.airport.time))));
   for (const g of nearby?.gauges ?? [])
-    lines.push(line(g.mm >= GAUGE_WET_MM, `Rain gauge at ${g.name}, ${km(g.km)}: ${g.mm ? `${g.mm} mm` : 'no rain'} in the hour to ${fmtTime(g.time)}.`));
-  if (!lines.length) lines.push(el('li', { className: 'none', textContent: evidence === 'loading' ? 'Loading ground readings…' : nearby ? 'No recent ground readings within 10 km.' : 'Ground readings didn’t load, so this answer uses radar and forecasts only.' }));
+    lines.push(line(g.mm >= GAUGE_WET_MM, T.gaugeLine(g.name, km(g.km), g.mm, fmtTime(g.time))));
+  if (!lines.length) lines.push(el('li', { className: 'none', textContent: evidence === 'loading' ? T.groundLoading : nearby ? T.groundNone : T.groundFailed }));
   $('ground').replaceChildren(...lines);
 }
 
@@ -90,18 +90,14 @@ function renderPast(radar: RadarReading) {
   const quiet = levels.length > 0 && levels.every((l) => l !== null && l < RAIN_LEVEL);
   past.classList.toggle('quiet', quiet);
   $('past-note').hidden = !quiet;
-  $('past-note').textContent = levels.some((l) => l === 1) ? 'Only faint echoes here in the past 2 hours.' : 'No rain seen here in the past 2 hours.';
+  $('past-note').textContent = levels.some((l) => l === 1) ? T.faintOnly : T.noneSeen;
   if (radar.status !== 'ok') {
-    bars.replaceChildren(el('p', { textContent: {
-      stale: 'The latest radar picture is too old to use.',
-      'no-coverage': 'Radar doesn’t reach this spot.',
-      error: 'Radar didn’t load. We’ll try again in a few minutes.',
-    }[radar.status] }));
+    bars.replaceChildren(el('p', { textContent: { stale: T.barStale, 'no-coverage': T.barNoCoverage, error: T.barError }[radar.status] }));
     return;
   }
   bars.replaceChildren(...radar.history.map(({ time, level }, i) => {
-    const label = level === null ? 'no picture' : level === 0 ? 'no rain' : level === 1 ? 'faint echo' : `${LEVELS[level]} rain`;
-    const bar = el('button', { type: 'button', title: `${fmtTime(time)}: ${label}`, ariaLabel: `${fmtTime(time)}: ${label}. Show on map` }, el('i'));
+    const label = level === null ? T.noPicture : level === 0 ? T.noRain : level === 1 ? T.faintEcho : T.rain(T.levels[level]!);
+    const bar = el('button', { type: 'button', title: `${fmtTime(time)}: ${label}`, ariaLabel: `${fmtTime(time)}: ${label}. ${T.showOnMap}` }, el('i'));
     bar.dataset.level = level === null ? 'missing' : String(level);
     bar.addEventListener('click', () => { stop(); showFrame(i); });
     return bar;
@@ -113,14 +109,14 @@ function renderPast(radar: RadarReading) {
 function renderNext(hours: HourAgreement[] | null) {
   $('key').hidden = !hours;
   if (!hours) {
-    $('dots').replaceChildren(el('li', {}, 'The forecast didn’t load. We’ll try again in a few minutes.'));
+    $('dots').replaceChildren(el('li', {}, T.dotsFailed));
     return;
   }
   $('dots').replaceChildren(...hours.map((h) => {
     const stack = el('span', { className: 'stack', ariaHidden: 'true' });
     for (let i = 0; i < h.total; i++) stack.append(el('i', { className: i < h.wet ? 'wet' : '' }));
-    return el('li', { title: `${fmtRange(h.start, h.end)}: ${h.wet} of ${h.total} models show rain` },
-      el('span', { className: 'sr', textContent: `${fmtRange(h.start, h.end)}: ${h.wet} of ${h.total} models show rain` }),
+    return el('li', { title: T.dots(fmtRange(h.start, h.end), h.wet, h.total) },
+      el('span', { className: 'sr', textContent: T.dots(fmtRange(h.start, h.end), h.wet, h.total) }),
       stack, el('span', { className: 'hour', ariaHidden: 'true', textContent: fmtHour(h.start) }));
   }));
 }
@@ -131,37 +127,39 @@ function renderWarnings() {
   alert.hidden = true;
   if (warnings === 'loading') return;
   if (warnings === 'failed') {
-    box.replaceChildren(el('p', {}, 'We couldn’t check for warnings. Look at ', el('a', { href: 'https://www.met.gov.my/', textContent: 'MET Malaysia' }), ' directly.'));
+    box.replaceChildren(el('p', {}, T.warningsFailed[0], el('a', { href: 'https://www.met.gov.my/', textContent: 'MET Malaysia' }), T.warningsFailed[1]));
     return;
   }
   const now = Date.now();
+  const state = place.state && T.state(place.state);
+  const shown = (w: Warning) => (T.code === 'ms' && w.ms) || w;
   const current = warnings.list.filter((w) => w.until > now);
   const named = current.filter((w) => namesState(w, place.state));
   if (named.length) {
-    alert.replaceChildren(`MET Malaysia warning naming ${place.state}: ${named.map((w) => w.title.replace(/ warning$/i, '').toLowerCase()).join(', ')}. `, el('a', { href: '#warn-title', textContent: 'Read it' }));
+    alert.replaceChildren(T.warningNames(state!, named.map((w) => T.warningName(shown(w).title)).join(', ')), el('a', { href: '#warn-title', textContent: T.readIt }));
     alert.hidden = false;
   }
   const asOf = fmtTime(warnings.fetchedAt);
   if (!current.length) {
-    box.replaceChildren(el('p', { textContent: warnings.outdated ? `We couldn’t refresh the warnings. There were none at ${asOf}, but that may have changed.` : 'MET Malaysia has no weather warnings in force right now.' }));
+    box.replaceChildren(el('p', { textContent: warnings.outdated ? T.noWarningsOld(asOf) : T.noWarnings }));
     return;
   }
   const rank = (w: Warning) => (named.includes(w) ? 0 : w.kind === 'land' ? 1 : 2);
   box.replaceChildren(...[...current].sort((a, b) => rank(a) - rank(b)).map((w) => {
-    const scope = named.includes(w) ? `Names ${place.state}. ` : w.kind === 'sea' ? 'For the sea and coast. ' : '';
-    const issued = w.issued ? `Issued ${fmtWhen(w.issued, now)}.` : '';
+    const scope = named.includes(w) ? T.namesState(state!) : w.kind === 'sea' ? T.forSea : '';
+    const { title, text } = shown(w);
     return el('details', { className: named.includes(w) ? 'named' : '', open: named.includes(w) },
-      el('summary', {}, w.title, el('span', { textContent: `${scope}Until ${fmtWhen(w.until, now)}. ${issued}` })),
-      el('p', { textContent: w.text }));
+      el('summary', {}, title, el('span', { textContent: scope + T.untilIssued(fmtWhen(w.until, now), w.issued ? fmtWhen(w.issued, now) : null) })),
+      el('p', { textContent: text }));
   }));
-  if (warnings.outdated) box.prepend(el('p', { textContent: `We couldn’t refresh the warnings. This is the list from ${asOf}.` }));
+  if (warnings.outdated) box.prepend(el('p', { textContent: T.warningsOld(asOf) }));
 }
 
 function renderRecent() {
   const others = recentPlaces().filter((p) => p.name !== place.name).slice(0, 4);
   $('recent').hidden = !others.length;
   $('recent').replaceChildren(...others.map((p) => {
-    const button = el('button', { type: 'button', textContent: p.name });
+    const button = el('button', { type: 'button', textContent: T.place(p.name) });
     button.addEventListener('click', () => choose(p));
     return button;
   }));
@@ -185,21 +183,21 @@ function showFrame(i: number) {
   if (!time) return;
   frame = i;
   map.showFrame(i);
-  $('frame').textContent = `Radar at ${fmtTime(time)}`;
+  $('frame').textContent = T.radarAt(fmtTime(time));
   markFrame();
 }
 
 function stop() {
   clearInterval(playing);
   playing = 0;
-  $('play').textContent = 'Play last 2 hours';
+  $('play').textContent = T.play;
 }
 
 $('play').addEventListener('click', () => {
   if (!radarIndex) return;
   const last = radarIndex.frames.length - 1;
   if (playing) return stop();
-  $('play').textContent = 'Pause';
+  $('play').textContent = T.pause;
   showFrame(frame >= last ? 0 : frame + 1);
   playing = window.setInterval(() => (frame >= last ? stop() : showFrame(frame + 1)), 650);
 });
@@ -223,7 +221,7 @@ async function loadRadarIndex() {
     stop();
     map.setRadar(null);
     $<HTMLButtonElement>('play').disabled = true;
-    $('frame').textContent = 'Radar didn’t load';
+    $('frame').textContent = T.radarFailed;
   }
 }
 
@@ -244,8 +242,8 @@ async function loadCameras(mine: number) {
   if (mine !== ticket) return;
   box.hidden = $('camera-credit').hidden = !cameras.length;
   box.replaceChildren(...cameras.map((c) => {
-    const figure = el('figure', {}, el('img', { src: c.image, alt: `Road camera at the ${c.name}`, loading: 'lazy' }),
-      el('figcaption', { textContent: `${c.name}, ${Math.max(1, Math.round(c.km))} km away, at ${fmtTime(c.time)}` }));
+    const figure = el('figure', {}, el('img', { src: c.image, alt: T.cameraAlt(T.camera(c.name)), loading: 'lazy' }),
+      el('figcaption', { textContent: T.cameraLine(T.camera(c.name), Math.max(1, Math.round(c.km)), fmtTime(c.time)) }));
     figure.querySelector('img')!.addEventListener('error', () => figure.remove());
     return figure;
   }));
@@ -272,7 +270,7 @@ async function check(refreshRadar: boolean) {
   renderAnswer();
   renderPast(radar);
   renderNext(hours);
-  $('updated').textContent = `Checked ${fmtTime(Date.now())} MYT`;
+  $('updated').textContent = T.checked(fmtTime(Date.now()));
 }
 
 async function loadWarnings() {
@@ -285,16 +283,20 @@ async function loadWarnings() {
   renderWarnings();
 }
 
+/** The other language opens at the same place. */
+const linkLanguages = () => document.querySelectorAll<HTMLAnchorElement>('a[data-lang]').forEach((a) => (a.search = location.search));
+
 function choose(next: Place, fly = true) {
   place = { name: next.name, lat: next.lat, lon: next.lon, state: next.state };
   history.replaceState(null, '', placeToUrl(place));
+  linkLanguages();
   rememberPlace(place);
   $('results').hidden = true;
-  $('place').textContent = place.name;
+  $('place').textContent = T.place(place.name);
   nameTab();
   document.querySelector('main')!.dataset.tone = 'loading';
-  $('headline').textContent = 'Checking the rain…';
-  $('detail').textContent = 'Reading radar and forecasts.';
+  $('headline').textContent = T.checking;
+  $('detail').textContent = T.reading;
   map.moveTo(place.lat, place.lon, fly);
   showWaze();
   renderRecent();
@@ -311,7 +313,7 @@ async function chooseCoordinates(lat: number, lon: number, fly: boolean) {
   naming?.abort();
   naming = new AbortController();
   const { signal } = naming;
-  if (!inBounds(lat, lon)) return toast('That spot is outside Malaysia. RainScope only covers Malaysia.');
+  if (!inBounds(lat, lon)) return toast(T.abroad);
   let found: Awaited<ReturnType<typeof describe>>;
   try {
     found = await describe(lat, lon, signal);
@@ -320,7 +322,7 @@ async function chooseCoordinates(lat: number, lon: number, fly: boolean) {
     found = { name: 'Dropped pin', state: null };
   }
   if (signal.aborted) return;
-  if (found === 'abroad') return toast('That spot is outside Malaysia. RainScope only covers Malaysia.');
+  if (found === 'abroad') return toast(T.abroad);
   choose({ ...found, lat, lon }, fly);
 }
 
@@ -328,15 +330,15 @@ $('search').addEventListener('submit', async (event) => {
   event.preventDefault();
   const query = $<HTMLInputElement>('query').value.trim();
   const box = $('results');
-  if (query.length < 2) return toast('Type a town, venue or 5-digit postcode.');
+  if (query.length < 2) return toast(T.typeMore);
   naming?.abort();
   box.hidden = false;
-  box.replaceChildren(el('p', { textContent: 'Searching…' }));
+  box.replaceChildren(el('p', { textContent: T.searching }));
   try {
     const results = (await search(query)).filter((r) => inBounds(r.lat, r.lon));
     if (results.length === 1) return pick(results[0]!);
     if (!results.length) {
-      box.replaceChildren(el('p', { textContent: `Nothing in Malaysia matches “${query}”. Try a nearby town, or tap the map.` }));
+      box.replaceChildren(el('p', { textContent: T.noMatch(query) }));
       return;
     }
     box.replaceChildren(...results.map((r) => {
@@ -347,7 +349,7 @@ $('search').addEventListener('submit', async (event) => {
     box.querySelector('button')?.focus();
   } catch (error) {
     console.warn('Search failed', error);
-    box.replaceChildren(el('p', { textContent: 'Search isn’t responding. Tap the map to pick a spot instead.' }));
+    box.replaceChildren(el('p', { textContent: T.searchFailed }));
   }
 });
 
@@ -365,20 +367,20 @@ $('search').addEventListener('keydown', (e) => {
 
 $('locate').addEventListener('click', () => {
   const button = $<HTMLButtonElement>('locate');
-  if (!navigator.geolocation) return toast('This browser can’t share your location. Search or tap the map instead.');
+  if (!navigator.geolocation) return toast(T.noLocation);
   button.disabled = true;
-  button.textContent = 'Finding you…';
-  const done = () => { button.disabled = false; button.textContent = 'Use my location'; };
+  button.textContent = T.locating;
+  const done = () => { button.disabled = false; button.textContent = T.locate; };
   navigator.geolocation.getCurrentPosition(
     ({ coords }) => { done(); void chooseCoordinates(coords.latitude, coords.longitude, true); },
-    (error) => { done(); toast(error.code === error.PERMISSION_DENIED ? 'Location is blocked for this site. Allow it in your browser, or search instead.' : 'Couldn’t find your location. Search or tap the map instead.'); },
+    (error) => { done(); toast(error.code === error.PERMISSION_DENIED ? T.locationBlocked : T.locationFailed); },
     { timeout: 10_000, maximumAge: MINUTE },
   );
 });
 
 for (const button of document.querySelectorAll<HTMLButtonElement>('.report button'))
   button.addEventListener('click', () => {
-    if (!navigator.geolocation) return toast('This browser can’t share your location, so it can’t send a report.');
+    if (!navigator.geolocation) return toast(T.reportNoLocation);
     const buttons = document.querySelectorAll<HTMLButtonElement>('.report button');
     const lock = (on: boolean) => buttons.forEach((b) => (b.disabled = on));
     lock(true);
@@ -386,14 +388,14 @@ for (const button of document.querySelectorAll<HTMLButtonElement>('.report butto
       async ({ coords }) => {
         try {
           const result = await sendReport(coords.latitude, coords.longitude, button.dataset.raining === 'true');
-          toast(result === 'saved' ? 'Thanks. Your report is on for people near you.' : 'You’ve just sent a report. You can send another in 10 minutes.');
+          toast(result === 'saved' ? T.reportSaved : T.reportTooSoon);
           if (result === 'saved') { await loadEvidence(true); renderAnswer(); }
         } catch (error) {
           console.warn('Report failed', error);
-          toast('Your report didn’t send. Try again in a moment.');
+          toast(T.reportFailed);
         } finally { lock(false); }
       },
-      () => { lock(false); toast('A report needs your location. Allow it in your browser and try again.'); },
+      () => { lock(false); toast(T.reportNeedsLocation); },
       { timeout: 10_000, maximumAge: MINUTE },
     );
   });
@@ -403,7 +405,7 @@ let wazeInView = false;
 /** Waze's own embed. Only a new place reloads it, so the regular refresh never interrupts someone using it. */
 function showWaze() {
   if (!wazeInView) return;
-  const frame = el('iframe', { title: `Waze traffic map around ${place.name}`, allowFullscreen: true });
+  const frame = el('iframe', { title: T.wazeTitle(T.place(place.name)), allowFullscreen: true });
   frame.allow = 'geolocation; fullscreen'; // for Waze's own "your location" button
   frame.src = `https://embed.waze.com/iframe?zoom=14&lat=${place.lat}&lon=${place.lon}&pin=1`;
   // A new frame each time: changing the address of an old one would add steps to the Back button.
@@ -421,18 +423,19 @@ new IntersectionObserver((entries, observer) => {
 $('share').addEventListener('click', async () => {
   const url = new URL(placeToUrl(place), location.href).href;
   try {
-    if (navigator.share) await navigator.share({ title: `Rain at ${place.name}`, url });
-    else { await navigator.clipboard.writeText(url); toast('Link copied.'); }
+    if (navigator.share) await navigator.share({ title: T.shareTitle(T.place(place.name)), url });
+    else { await navigator.clipboard.writeText(url); toast(T.copied); }
   } catch (error) {
-    if ((error as Error).name !== 'AbortError') toast('Couldn’t share. Copy the address from your browser instead.');
+    if ((error as Error).name !== 'AbortError') toast(T.shareFailed);
   }
 });
 
 /* ---------- Start ---------- */
 
 const map = new RainMap($('map'), place.lat, place.lon, (lat, lon) => void chooseCoordinates(lat, lon, false));
-$('place').textContent = place.name;
+$('place').textContent = T.place(place.name);
 if (placeFromUrl(location.search)) nameTab();
+linkLanguages();
 renderRecent();
 void check(true);
 void loadWarnings();

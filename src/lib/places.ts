@@ -1,4 +1,5 @@
 import { get } from './http';
+import { T } from './text';
 
 export interface Place { name: string; lat: number; lon: number; state: string | null }
 export interface Result extends Place { context: string }
@@ -35,7 +36,7 @@ function fromOsm(item: OsmPlace): Result {
 
 /** OpenStreetMap search. Runs only when someone submits a search, as its usage policy requires. */
 async function searchOsm(query: string): Promise<Result[]> {
-  const params = new URLSearchParams({ q: query, countrycodes: 'my', format: 'jsonv2', limit: '6', addressdetails: '1', 'accept-language': 'en' });
+  const params = new URLSearchParams({ q: query, countrycodes: 'my', format: 'jsonv2', limit: '6', addressdetails: '1', 'accept-language': T.code === 'ms' ? 'ms,en' : 'en' });
   const items: OsmPlace[] = await (await get(`https://nominatim.openstreetmap.org/search?${params}`)).json();
   return items.map(fromOsm);
 }
@@ -59,7 +60,7 @@ export async function search(query: string): Promise<Result[]> {
 
 /** Names a point on the map. Returns 'abroad' for spots outside Malaysia. */
 export async function describe(lat: number, lon: number, signal?: AbortSignal): Promise<{ name: string; state: string | null } | 'abroad'> {
-  const params = new URLSearchParams({ lat: lat.toFixed(5), lon: lon.toFixed(5), format: 'jsonv2', zoom: '14', 'accept-language': 'en' });
+  const params = new URLSearchParams({ lat: lat.toFixed(5), lon: lon.toFixed(5), format: 'jsonv2', zoom: '14', 'accept-language': T.code === 'ms' ? 'ms,en' : 'en' });
   const item = await (await get(`https://nominatim.openstreetmap.org/reverse?${params}`, signal)).json();
   if (item.error) return { name: 'Dropped pin', state: null }; // open sea
   if (item.address?.country_code !== 'my') return 'abroad';

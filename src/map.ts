@@ -3,6 +3,7 @@ import 'leaflet/dist/leaflet.css';
 import type { GroundPoint } from './lib/evidence';
 import { BOUNDS } from './lib/places';
 import { RADAR_ZOOM, type RadarIndex } from './lib/radar';
+import { T } from './lib/text';
 
 const bounds = L.latLngBounds([BOUNDS.south, BOUNDS.west], [BOUNDS.north, BOUNDS.east]);
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
@@ -20,11 +21,13 @@ export class RainMap {
     // The map sits in the middle of the page on small screens, so one finger or the wheel must scroll past it. Two fingers still move it.
     const touch = matchMedia('(pointer: coarse)').matches;
     const beside = matchMedia('(min-width: 60rem)').matches;
-    this.map = L.map(el, { minZoom: 5, maxZoom: 16, maxBounds: bounds.pad(0.1), dragging: !touch, scrollWheelZoom: beside }).setView([lat, lon], 9);
+    this.map = L.map(el, { zoomControl: false, minZoom: 5, maxZoom: 16, maxBounds: bounds.pad(0.1), dragging: !touch, scrollWheelZoom: beside }).setView([lat, lon], 9);
     L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
       className: 'base', maxZoom: 19,
       attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
     }).addTo(this.map);
+    L.control.zoom({ zoomInTitle: T.zoomIn, zoomOutTitle: T.zoomOut }).addTo(this.map);
+    this.map.on('popupopen', (e) => e.popup.getElement()?.querySelector('.leaflet-popup-close-button')?.setAttribute('aria-label', T.closePopup));
     this.pin = L.marker([lat, lon], {
       icon: L.divIcon({ className: 'pin', iconSize: [22, 22], iconAnchor: [11, 11] }), interactive: false, keyboard: false,
     }).addTo(this.map);
@@ -68,7 +71,7 @@ export class RainMap {
       layer = L.tileLayer(`${this.index.host}${frame.path}/256/{z}/{x}/{y}/2/0_0.png`, {
         // RainViewer has no tiles past zoom 7, so Leaflet enlarges the zoom 7 ones.
         maxNativeZoom: RADAR_ZOOM, maxZoom: 19, opacity: 0, crossOrigin: 'anonymous', className: 'radar',
-        attribution: 'Weather data by <a href="https://www.rainviewer.com/">RainViewer</a>',
+        attribution: `${T.radarCredit} <a href="https://www.rainviewer.com/">RainViewer</a>`,
       }).addTo(this.map);
       this.layers.set(frame.path, layer);
     }
