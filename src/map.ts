@@ -1,9 +1,8 @@
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
-import { GAUGE_WET_MM, type Gauge } from './lib/evidence';
+import type { GroundPoint } from './lib/evidence';
 import { BOUNDS } from './lib/places';
 import { RADAR_ZOOM, type RadarIndex } from './lib/radar';
-import { fmtTime } from './lib/time';
 
 const bounds = L.latLngBounds([BOUNDS.south, BOUNDS.west], [BOUNDS.north, BOUNDS.east]);
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
@@ -14,7 +13,7 @@ export class RainMap {
   private layers = new Map<string, L.TileLayer>();
   private index: RadarIndex | null = null;
   private shown = -1;
-  private gauges = L.layerGroup();
+  private ground = L.layerGroup();
   private canvas = L.canvas({ padding: 0.3 });
 
   constructor(el: HTMLElement, lat: number, lon: number, onPick: (lat: number, lon: number) => void) {
@@ -26,7 +25,7 @@ export class RainMap {
     this.pin = L.marker([lat, lon], {
       icon: L.divIcon({ className: 'pin', iconSize: [22, 22], iconAnchor: [11, 11] }), interactive: false, keyboard: false,
     }).addTo(this.map);
-    this.gauges.addTo(this.map);
+    this.ground.addTo(this.map);
     this.map.on('click', (e) => onPick(e.latlng.lat, e.latlng.lng));
     new ResizeObserver(() => this.map.invalidateSize()).observe(el);
   }
@@ -44,15 +43,14 @@ export class RainMap {
     if (index) this.showFrame(index.frames.length - 1);
   }
 
-  setGauges(gauges: Gauge[]) {
-    this.gauges.clearLayers();
-    for (const g of [...gauges].sort((a, b) => a.mm - b.mm)) {
-      const wet = g.mm >= GAUGE_WET_MM;
+  setGround(points: GroundPoint[]) {
+    this.ground.clearLayers();
+    for (const p of [...points].sort((a, b) => Number(a.wet) - Number(b.wet))) {
       const label = document.createElement('span');
-      label.textContent = `${g.name}: ${g.mm ? `${g.mm} mm` : 'no rain'} in the hour to ${fmtTime(g.time)}`;
-      L.circleMarker([g.lat, g.lon], {
-        renderer: this.canvas, radius: wet ? 7 : 4, weight: wet ? 2 : 1.5, color: wet ? '#fff' : '#0e2a47', fillColor: wet ? '#0b5bd3' : '#fff', fillOpacity: 1, bubblingMouseEvents: false,
-      }).bindPopup(label).addTo(this.gauges);
+      label.textContent = p.label;
+      L.circleMarker([p.lat, p.lon], {
+        renderer: this.canvas, radius: p.wet ? 7 : 4, weight: p.wet ? 2 : 1.5, color: p.wet ? '#fff' : '#0e2a47', fillColor: p.wet ? '#0b5bd3' : '#fff', fillOpacity: 1, bubblingMouseEvents: false,
+      }).bindPopup(label).addTo(this.ground);
     }
   }
 

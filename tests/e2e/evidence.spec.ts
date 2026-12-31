@@ -78,6 +78,14 @@ test('Waze loads only when asked for', async ({ page }) => {
   expect(requests.some((u) => u.includes('waze.com'))).toBe(false);
   await page.getByRole('button', { name: 'Show Waze traffic map' }).click();
   await expect(page.locator('#waze iframe')).toHaveAttribute('src', /embed\.waze\.com\/iframe\?zoom=14&lat=3\.139/);
+
+  // It then follows the chosen place.
+  await page.getByLabel('Town, venue or postcode').fill('50450');
+  await page.keyboard.press('Enter');
+  await expect(page.locator('#place')).toHaveText('50450');
+  await expect(page.locator('#waze iframe')).toHaveCount(1);
+  await expect(page.locator('#waze iframe')).toHaveAttribute('src', /lat=3\.1572&lon=101\.7173/);
+  await expect(page.locator('#waze-open')).toBeHidden();
 });
 
 for (const width of [320, 375, 1440])

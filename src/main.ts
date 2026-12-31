@@ -1,7 +1,7 @@
 import '@fontsource-variable/overpass';
 import './style.css';
 import { fetchCameras } from './lib/cameras';
-import { around, fetchEvidence, freshGauges, GAUGE_WET_MM, HELPER, sendReport, type Evidence, type NearbyEvidence } from './lib/evidence';
+import { around, fetchEvidence, GAUGE_WET_MM, groundPoints, HELPER, sendReport, type Evidence, type NearbyEvidence } from './lib/evidence';
 import { fetchAgreement, type HourAgreement } from './lib/models';
 import { DEFAULT_PLACE, describe, inBounds, placeFromUrl, placeToUrl, recentPlaces, rememberPlace, search, type Place } from './lib/places';
 import { fetchRadarIndex, LEVELS, readRadar, type RadarIndex, type RadarReading } from './lib/radar';
@@ -51,7 +51,9 @@ function renderVerdict(radar: RadarReading, hours: HourAgreement[] | null, nearb
 function renderGround(nearby: NearbyEvidence | null) {
   $('nearby').hidden = !HELPER;
   $('ground-credit').hidden = !HELPER;
-  $('gauge-key').hidden = $('gauge-credit').hidden = !evidence || evidence === 'loading' || !evidence.gauges.length;
+  const loaded = !!evidence && evidence !== 'loading';
+  $('gauge-key').hidden = !loaded;
+  $('gauge-credit').hidden = !loaded || !(evidence as Evidence).gauges.length;
   if (!HELPER) return;
   const line = (wet: boolean, text: string) => el('li', { className: wet ? 'wet' : '', textContent: text });
   const km = (n: number) => `${Math.max(1, Math.round(n))} km away`;
@@ -221,7 +223,7 @@ async function loadEvidence(reload = false) {
     console.warn('Ground readings failed', error);
     evidence = null;
   }
-  map.setGauges(evidence ? freshGauges(evidence, Date.now()) : []);
+  map.setGround(evidence ? groundPoints(evidence, Date.now()) : []);
 }
 
 async function loadCameras(mine: number) {
@@ -281,8 +283,7 @@ function choose(next: Place, fly = true) {
   $('headline').textContent = 'Checking the rain…';
   $('detail').textContent = 'Reading radar and forecasts.';
   map.moveTo(place.lat, place.lon, fly);
-  $('waze').replaceChildren();
-  $('waze-open').hidden = false;
+  if ($('waze').firstChild) showWaze();
   renderRecent();
   renderWarnings();
   void check(true);
@@ -385,10 +386,12 @@ for (const button of document.querySelectorAll<HTMLButtonElement>('.report butto
   });
 
 // Waze's own embed, loaded only on request so nobody's visit is shared with Waze unasked.
-$('waze-open').addEventListener('click', () => {
+function showWaze() {
+  // A new frame each time: changing the address of an old one would add steps to the Back button.
   $('waze').replaceChildren(el('iframe', { title: `Waze traffic map around ${place.name}`, allowFullscreen: true, src: `https://embed.waze.com/iframe?zoom=14&lat=${place.lat}&lon=${place.lon}&pin=1` }));
   $('waze-open').hidden = true;
-});
+}
+$('waze-open').addEventListener('click', showWaze);
 
 $('share').addEventListener('click', async () => {
   const url = new URL(placeToUrl(place), location.href).href;

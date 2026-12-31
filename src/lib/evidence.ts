@@ -1,6 +1,6 @@
 import type { Airport, Gauge } from '../../helper/parse';
 import { get } from './http';
-import { MINUTE } from './time';
+import { fmtTime, MINUTE } from './time';
 
 export type { Airport, Gauge };
 export interface Report { lat: number; lon: number; raining: boolean; time: number }
@@ -34,6 +34,18 @@ export function distanceKm(aLat: number, aLon: number, bLat: number, bLon: numbe
 const fresh = (time: number, now: number, maxAge: number) => time <= now + 5 * MINUTE && now - time <= maxAge;
 
 export const freshGauges = (evidence: Evidence, now: number) => evidence.gauges.filter((g) => fresh(g.time, now, GAUGE_MAX_AGE));
+
+export interface GroundPoint { lat: number; lon: number; wet: boolean; label: string }
+
+/** Everything current enough to draw on the map, whatever its source. */
+export function groundPoints(evidence: Evidence, now: number): GroundPoint[] {
+  const at = ({ lat, lon }: { lat: number; lon: number }) => ({ lat, lon });
+  return [
+    ...freshGauges(evidence, now).map((g) => ({ ...at(g), wet: g.mm >= GAUGE_WET_MM, label: `Rain gauge at ${g.name}: ${g.mm ? `${g.mm} mm` : 'no rain'} in the hour to ${fmtTime(g.time)}` })),
+    ...evidence.airports.filter((a) => fresh(a.time, now, AIRPORT_MAX_AGE)).map((a) => ({ ...at(a), wet: a.raining, label: `${a.name}: ${a.raining ? 'rain' : 'no rain'} at ${fmtTime(a.time)}` })),
+    ...evidence.reports.filter((r) => fresh(r.time, now, REPORT_MAX_AGE)).map((r) => ({ ...at(r), wet: r.raining, label: `A visitor said ${r.raining ? 'it was raining' : 'it was dry'} at ${fmtTime(r.time)} (not verified)` })),
+  ];
+}
 
 export function around(evidence: Evidence, lat: number, lon: number, now: number): NearbyEvidence {
   const near = <T extends { lat: number; lon: number; time: number }>(items: T[], km: number, age: number) =>

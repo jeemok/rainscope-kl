@@ -5,7 +5,7 @@ import { STATES } from '../../helper/sources';
 import stations from '../../helper/stations.json';
 import worker, { collect, jobFor, type Env } from '../../helper/worker';
 import { pickCameras } from '../../src/lib/cameras';
-import { around, distanceKm } from '../../src/lib/evidence';
+import { around, distanceKm, groundPoints } from '../../src/lib/evidence';
 
 const page = readFileSync(new URL('../fixtures/jps-wlh.html', import.meta.url), 'utf8');
 const metar = JSON.parse(readFileSync(new URL('../fixtures/metar.json', import.meta.url), 'utf8'));
@@ -55,6 +55,12 @@ describe('airports', () => {
 describe('evidence near a spot', () => {
   const now = at('2026-12-31T10:20:00');
   const gauge = (km: number, mm: number, minutes: number) => ({ name: 'G', lat: 3 + km / 111.2, lon: 101, mm, time: now - minutes * 60_000 });
+  it('draws every current source on the map and labels visitors as unverified', () => {
+    const t = now - 5 * 60_000;
+    const points = groundPoints({ gauges: [gauge(1, 0.2, 5), gauge(1, 9, 300)], airports: [{ name: 'X airport', lat: 3, lon: 101, raining: true, time: t }], reports: [{ lat: 3, lon: 101, raining: false, time: t }] }, now);
+    expect(points.map((p) => p.wet)).toEqual([false, true, false]);
+    expect(points[2]!.label).toBe('A visitor said it was dry at 10:15 am (not verified)');
+  });
   it('ignores what is old or far, and sorts by distance', () => {
     expect(distanceKm(3, 101, 4, 101)).toBeCloseTo(111.2, 0);
     const found = around({ gauges: [gauge(8, 1, 20), gauge(2, 0, 20), gauge(1, 9, 300), gauge(15, 9, 5)], airports: [], reports: [{ lat: 3, lon: 101, raining: true, time: now - 45 * 60_000 }] }, 3, 101, now);
