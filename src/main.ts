@@ -4,7 +4,7 @@ import { fetchCameras } from './lib/cameras';
 import { around, fetchEvidence, GAUGE_WET_MM, groundPoints, HELPER, sendReport, type Evidence, type NearbyEvidence } from './lib/evidence';
 import { fetchAgreement, type HourAgreement } from './lib/models';
 import { DEFAULT_PLACE, describe, inBounds, placeFromUrl, placeToUrl, recentPlaces, rememberPlace, search, type Place } from './lib/places';
-import { fetchRadarIndex, LEVELS, readRadar, type RadarIndex, type RadarReading } from './lib/radar';
+import { fetchRadarIndex, LEVELS, RAIN_LEVEL, readRadar, type RadarIndex, type RadarReading } from './lib/radar';
 import { fmtHour, fmtRange, fmtTime, fmtWhen, MINUTE } from './lib/time';
 import { decide } from './lib/verdict';
 import { fetchWarnings, namesState, type Warning, type WarningCheck } from './lib/warnings';
@@ -40,11 +40,11 @@ function toast(message: string) {
 
 function renderVerdict(radar: RadarReading, hours: HourAgreement[] | null, nearby: NearbyEvidence | null) {
   const verdict = decide(radar, hours, Date.now(), nearby);
-  $('answer').dataset.tone = verdict.tone;
+  document.querySelector('main')!.dataset.tone = verdict.tone;
   $('headline').textContent = verdict.headline;
   $('detail').textContent = verdict.detail;
   document.title = `${verdict.headline}: ${place.name} | RainScope`;
-  const ground = { dry: '#ffd12e', unsure: '#c3d0db', rain: '#15508f', unknown: '#e4e9ed' }[verdict.tone];
+  const ground = { dry: '#ffd12e', unsure: '#c3d0db', later: '#8cc6f2', rain: '#15508f', unknown: '#e4e9ed' }[verdict.tone];
   document.querySelector('meta[name="theme-color"]')!.setAttribute('content', ground);
 }
 
@@ -83,6 +83,12 @@ function renderPast(radar: RadarReading) {
   const bars = $('bars');
   const axis = $('past-axis');
   axis.replaceChildren();
+  const past = bars.parentElement!;
+  const levels = radar.status === 'ok' ? radar.history.map((h) => h.level) : [];
+  const quiet = levels.length > 0 && levels.every((l) => l !== null && l < RAIN_LEVEL);
+  past.classList.toggle('quiet', quiet);
+  $('past-note').hidden = !quiet;
+  $('past-note').textContent = levels.some((l) => l === 1) ? 'Only faint echoes here in the past 2 hours.' : 'No rain seen here in the past 2 hours.';
   if (radar.status !== 'ok') {
     bars.replaceChildren(el('p', { textContent: {
       stale: 'The latest radar picture is too old to use.',
@@ -165,7 +171,11 @@ let frame = -1;
 let playing = 0;
 
 function markFrame() {
-  $('bars').querySelectorAll('button').forEach((b, i) => b.setAttribute('aria-pressed', String(i === frame)));
+  const last = (radarIndex?.frames.length ?? 0) - 1;
+  $('bars').querySelectorAll('button').forEach((b, i) => {
+    b.setAttribute('aria-pressed', String(i === frame));
+    b.classList.toggle('picked', i === frame && i !== last); // the latest picture is the normal state
+  });
 }
 
 function showFrame(i: number) {
@@ -260,7 +270,7 @@ async function check(refreshRadar: boolean) {
   renderAnswer();
   renderPast(radar);
   renderNext(hours);
-  $('updated').textContent = `Checked at ${fmtTime(Date.now())}, Malaysian time`;
+  $('updated').textContent = `Checked ${fmtTime(Date.now())} MYT`;
 }
 
 async function loadWarnings() {
@@ -279,11 +289,11 @@ function choose(next: Place, fly = true) {
   rememberPlace(place);
   $('results').hidden = true;
   $('place').textContent = place.name;
-  $('answer').dataset.tone = 'loading';
+  document.querySelector('main')!.dataset.tone = 'loading';
   $('headline').textContent = 'Checking the rain…';
   $('detail').textContent = 'Reading radar and forecasts.';
   map.moveTo(place.lat, place.lon, fly);
-  if ($('waze').firstChild) showWaze();
+  showWaze();
   renderRecent();
   renderWarnings();
   void check(true);
@@ -385,13 +395,14 @@ for (const button of document.querySelectorAll<HTMLButtonElement>('.report butto
     );
   });
 
-// Waze's own embed, loaded only on request so nobody's visit is shared with Waze unasked.
+/** Waze's own embed. Only a new place reloads it, so the regular refresh never interrupts someone using it. */
 function showWaze() {
+  const frame = el('iframe', { title: `Waze traffic map around ${place.name}`, allowFullscreen: true, loading: 'lazy' });
+  frame.allow = 'geolocation; fullscreen'; // for Waze's own "your location" button
+  frame.src = `https://embed.waze.com/iframe?zoom=14&lat=${place.lat}&lon=${place.lon}&pin=1`;
   // A new frame each time: changing the address of an old one would add steps to the Back button.
-  $('waze').replaceChildren(el('iframe', { title: `Waze traffic map around ${place.name}`, allowFullscreen: true, src: `https://embed.waze.com/iframe?zoom=14&lat=${place.lat}&lon=${place.lon}&pin=1` }));
-  $('waze-open').hidden = true;
+  $('waze').replaceChildren(frame);
 }
-$('waze-open').addEventListener('click', showWaze);
 
 $('share').addEventListener('click', async () => {
   const url = new URL(placeToUrl(place), location.href).href;
@@ -408,6 +419,7 @@ $('share').addEventListener('click', async () => {
 const map = new RainMap($('map'), place.lat, place.lon, (lat, lon) => void chooseCoordinates(lat, lon, false));
 $('place').textContent = place.name;
 renderRecent();
+showWaze();
 void check(true);
 void loadWarnings();
 

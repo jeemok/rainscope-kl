@@ -50,7 +50,7 @@ export async function open(page: Page, o: Options = {}, path = '') {
     return r.fulfill({ headers: cors, json: r.request().url().includes('/reverse') ? { ...place, name: 'Cheras' } : [place] });
   });
   await page.goto('./' + path);
-  await expect(page.locator('#answer')).not.toHaveAttribute('data-tone', 'loading');
+  await expect(page.locator('main')).not.toHaveAttribute('data-tone', 'loading');
   return requests;
 }
 export const headline = (page: Page) => page.locator('#headline');

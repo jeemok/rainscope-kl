@@ -87,15 +87,15 @@ describe('verdict', () => {
     ['raining', radar({ overhead: 3 }), hours(6, 2, 0, 0), 'rain', 'Radar shows rain here'],
     ['raining though models are dry', radar({ overhead: 2 }), hours(0, 0, 0, 0), 'rain', 'Radar shows rain here'],
     ['faint echo only', radar({ overhead: 1 }), hours(0, 0, 0, 0), 'dry', 'Dry now, likely until 6 pm'],
-    ['rain later', radar(), hours(0, 1, 6, 8), 'rain', 'Dry now, rain likely 4–5 pm'],
-    ['rain this hour', radar(), hours(7, 0, 0, 0), 'rain', 'Dry now, rain likely soon'],
+    ['rain later', radar(), hours(0, 1, 6, 8), 'later', 'Dry now, rain likely 4–5 pm'],
+    ['rain this hour', radar(), hours(7, 0, 0, 0), 'later', 'Dry now, rain likely soon'],
     ['models split', radar(), hours(0, 3, 4, 0), 'unsure', 'Dry now, might rain 4–5 pm'],
     ['rain nearby', radar({ nearby: { km: 6, direction: 'west', level: 3 } }), hours(0, 0, 0, 0), 'unsure', 'Dry here, but rain is 6 km away'],
     ['storm within an hour’s travel', radar({ nearby: { km: 19, direction: 'north-east', level: 4 } }), hours(0, 0, 0, 0), 'unsure', 'Dry here, but rain is 19 km away'],
     ['rain far off', radar({ nearby: { km: 30, direction: 'west', level: 3 } }), hours(0, 0, 0, 0), 'dry', 'Dry now, likely until 6 pm'],
     ['no forecast', radar(), null, 'unsure', 'Dry here now'],
     ['no coverage', { status: 'no-coverage' } as const, hours(0, 0, 0, 0), 'dry', 'Probably dry until 6 pm'],
-    ['stale radar', { status: 'stale', time: 0 } as const, hours(0, 8, 0, 0), 'rain', 'Rain likely 3–4 pm'],
+    ['stale radar', { status: 'stale', time: 0 } as const, hours(0, 8, 0, 0), 'later', 'Rain likely 3–4 pm'],
     ['nothing works', { status: 'error' } as const, null, 'unknown', 'Can’t tell right now'],
   ])('%s', (_name, r, h, tone, headline) => {
     expect(decide(r, h, now)).toMatchObject({ tone, headline });

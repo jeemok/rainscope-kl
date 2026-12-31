@@ -10,7 +10,7 @@
 | [data.gov.my](https://developer.data.gov.my/) | MET Malaysia warnings, and gauge locations | Open data. |
 | [JPS Public Infobanjir](https://publicinfobanjir.water.gov.my/) | Rain gauge readings | No reuse terms found. Credited with a link, and read once per state every 20 minutes. Switch off with `SOURCES` if JPS objects. |
 | [aviationweather.gov](https://aviationweather.gov/data/api/) | Airport weather reports | Public US government service. |
-| [Waze embed](https://developers.google.com/waze/iframe) | Waze's own map, on request | Keep it separate from other maps. Waze's terms forbid collecting or republishing its reports. |
+| [Waze embed](https://developers.google.com/waze/iframe) | Waze's own map, shown for the chosen place. Waze receives that location | Keep it separate from other maps. Waze's terms forbid collecting or republishing its reports. |
 | [data.gov.sg traffic images](https://data.gov.sg/datasets/d_6cdb6b405b25aaaacbaf7689bcc6fae0/view) | Road cameras at the two Johor crossings | Singapore Open Data Licence. Credit and a link to the licence are required. |
 
 ## Things learned the hard way

@@ -4,7 +4,7 @@ import { headline, NOW, open, rainAt, tile } from './stubs';
 test('dry: says until when, in Malaysian time', async ({ page }) => {
   await open(page);
   await expect(headline(page)).toHaveText('Dry now, likely until 6 pm');
-  await expect(page.locator('#answer')).toHaveAttribute('data-tone', 'dry');
+  await expect(page.locator('main')).toHaveAttribute('data-tone', 'dry');
   await expect(page.locator('#dots .hour').first()).toHaveText('2pm');
 });
 
@@ -127,6 +127,13 @@ test('Johor Bahru shows causeway cameras, Kuala Lumpur asks for none', async ({ 
   await page.goto('./?place=Johor%20Bahru&lat=1.4927&lon=103.7414&state=Johor');
   await expect(page.locator('#cameras figcaption')).toHaveText('Johor Causeway, 6 km away, at 2:03 pm');
   await expect(page.locator('#camera-credit')).toBeVisible();
+});
+
+test('a phone shows the map before the ground checks, without much scrolling', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await open(page);
+  await expect(page.locator('#past-note')).toHaveText('No rain seen here in the past 2 hours.');
+  expect((await page.locator('#map').boundingBox())!.y).toBeLessThan(844);
 });
 
 test('a shared link opens that place', async ({ page }) => {

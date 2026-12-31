@@ -3,7 +3,8 @@ import type { HourAgreement } from './models';
 import { LEVELS, RAIN_LEVEL, type RadarReading } from './radar';
 import { fmtRange, fmtTime, MINUTE } from './time';
 
-export type Tone = 'dry' | 'unsure' | 'rain' | 'unknown';
+/** "later" is dry now with rain likely. "rain" is kept for rain at the moment. */
+export type Tone = 'dry' | 'unsure' | 'later' | 'rain' | 'unknown';
 export interface Verdict { tone: Tone; headline: string; detail: string }
 
 /** How many hours ahead the headline speaks for. */
@@ -73,7 +74,7 @@ export function decide(radar: RadarReading, hours: HourAgreement[] | null, now: 
     if (!ahead) return { tone: 'unknown', headline: 'Can’t tell right now', detail: `${why}, and the forecast didn’t load. Check your connection and try again.` };
     const note = `${why}, so this is forecast only.`;
     const range = fmtRange(ahead.hour.start, ahead.hour.end);
-    if (ahead.kind === 'likely') return { tone: 'rain', headline: `Rain likely ${range}`, detail: `${count(ahead.hour)} show rain then. ${note}` };
+    if (ahead.kind === 'likely') return { tone: 'later', headline: `Rain likely ${range}`, detail: `${count(ahead.hour)} show rain then. ${note}` };
     if (ahead.kind === 'split') return { tone: 'unsure', headline: `Might rain ${range}`, detail: `${count(ahead.hour)} show rain then. ${note}` };
     return { tone: 'dry', headline: `Probably dry until ${fmtTime(ahead.last.end)}`, detail: `Few or no forecast models show rain. ${note}` };
   }
@@ -100,7 +101,7 @@ export function decide(radar: RadarReading, hours: HourAgreement[] | null, now: 
   const range = fmtRange(ahead.hour.start, ahead.hour.end);
   const inProgress = ahead.hour.start <= now;
   if (ahead.kind === 'likely') {
-    return { tone: 'rain', headline: inProgress ? 'Dry now, rain likely soon' : `Dry now, rain likely ${range}`, detail: `${count(ahead.hour)} show rain ${range}. ${nearText}` };
+    return { tone: 'later', headline: inProgress ? 'Dry now, rain likely soon' : `Dry now, rain likely ${range}`, detail: `${count(ahead.hour)} show rain ${range}. ${nearText}` };
   }
   if (near && near.km <= CLOSE_KM) {
     return { tone: 'unsure', headline: `Dry here, but rain is ${near.km} km away`, detail: `Radar saw ${LEVELS[near.level]} rain to the ${near.direction} at ${seen}. We can’t say whether it’s heading your way.` };

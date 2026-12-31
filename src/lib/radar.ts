@@ -17,7 +17,7 @@ export const RAIN_LEVEL = 2;
 export interface Frame { time: number; path: string }
 export interface Nearby { km: number; direction: string; level: Level }
 export type RadarReading =
-  | { status: 'ok'; time: number; overhead: Level; nearby: Nearby | null; /** Part of the search circle has no radar coverage. */ partial: boolean; history: { time: number; level: Level | null }[] }
+  | { status: 'ok'; time: number; overhead: Level; nearby: Nearby | null; /** More than a tenth of the search circle has no radar coverage. */ partial: boolean; history: { time: number; level: Level | null }[] }
   | { status: 'stale'; time: number }
   | { status: 'no-coverage' }
   | { status: 'error' };
@@ -154,9 +154,16 @@ export async function readRadar(index: RadarIndex, lat: number, lon: number, now
   if (now - latest.time > STALE_AFTER) return { status: 'stale', time: latest.time };
 
   const current = asLevels(await lookup(index.host + latest.path, '2/0_0.png', x, y, reach));
-  let partial = false;
-  for (let dy = -reach; dy <= reach && !partial; dy++)
-    for (let dx = -reach; dx <= reach && !partial; dx++) partial = Math.hypot(dx, dy) * kmpp <= SEARCH_KM && !!mask(x + dx, y + dy)[3];
+  let inside = 0;
+  let uncovered = 0;
+  for (let dy = -reach; dy <= reach; dy++)
+    for (let dx = -reach; dx <= reach; dx++) {
+      if (Math.hypot(dx, dy) * kmpp > SEARCH_KM) continue;
+      inside++;
+      if (mask(x + dx, y + dy)[3]) uncovered++;
+    }
+  // Slivers are common near the coast and not worth a warning.
+  const partial = uncovered / inside > 0.1;
   const history = await Promise.all(
     index.frames.map(async (frame) => {
       try {

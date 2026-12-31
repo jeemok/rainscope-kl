@@ -36,8 +36,8 @@
 <script type="module" src="/src/main.ts"></script>
 </head>
 <body>
-<main>
-  <section class="answer" id="answer" data-tone="loading">
+<main data-tone="loading">
+  <section class="answer" id="answer">
     <header class="bar">
       <p class="brand">RainScope</p>
       <form id="search" role="search">
@@ -59,6 +59,7 @@
     <div class="strip">
       <section class="past" aria-labelledby="past-title">
         <h2 id="past-title">Seen on radar</h2>
+        <p class="note" id="past-note" hidden></p>
         <div class="bars" id="bars"></div>
         <p class="axis" id="past-axis"></p>
       </section>
@@ -68,16 +69,6 @@
       </section>
     </div>
     <p class="key" id="key">Each dot is one forecast model. A filled dot means it shows rain in that hour.</p>
-    <section class="nearby" id="nearby" aria-labelledby="nearby-title" hidden>
-      <h2 id="nearby-title">Checked on the ground</h2>
-      <ul id="ground"></ul>
-      <div class="report">
-        <p>Raining where you are?</p>
-        <button type="button" data-raining="true">Yes, raining</button>
-        <button type="button" data-raining="false">No, dry</button>
-      </div>
-      <p class="fine">Reports use your location, rounded to about 1 km, and are deleted within about an hour.</p>
-    </section>
 
     <div class="foot">
       <p id="updated"></p>
@@ -96,6 +87,17 @@
     </div>
   </section>
 
+  <section class="nearby" id="nearby" aria-labelledby="nearby-title" hidden>
+    <h2 id="nearby-title">Checked on the ground</h2>
+    <ul id="ground"></ul>
+    <div class="report">
+      <p>Raining where you are?</p>
+      <button type="button" data-raining="true">Yes, raining</button>
+      <button type="button" data-raining="false">No, dry</button>
+    </div>
+    <p class="fine">Reports use your location, rounded to about 1 km, and are deleted within about an hour.</p>
+  </section>
+
   <div class="below">
   <section class="warnings" aria-labelledby="warn-title">
     <h2 id="warn-title">MET Malaysia warnings</h2>
@@ -103,10 +105,9 @@
   </section>
 
   <section class="look" aria-labelledby="look-title">
-    <h2 id="look-title">Look for yourself</h2>
+    <h2 id="look-title">Look around</h2>
     <div class="cameras" id="cameras" hidden></div>
-    <p>Waze’s own map shows live traffic around this spot. Once open, it follows the place you choose.</p>
-    <button type="button" id="waze-open">Show Waze traffic map</button>
+    <p>This traffic map comes from Waze, which receives the location shown. It follows the place you choose. Tap its target button to see where you are now.</p>
     <div id="waze"></div>
   </section>
 

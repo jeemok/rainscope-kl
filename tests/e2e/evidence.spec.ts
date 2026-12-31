@@ -45,7 +45,7 @@ test('visitors who say it is dry cast doubt on radar rain', async ({ page }) => 
   await withHelper(page, { reports: [{ ...KL, raining: false, time: NOW - 5 * MIN }] });
   await open(page, { radarTile: rainAt(39, 226) });
   await expect(headline(page)).toHaveText('Radar shows rain, but it may be dry');
-  await expect(page.locator('#answer')).toHaveAttribute('data-tone', 'unsure');
+  await expect(page.locator('main')).toHaveAttribute('data-tone', 'unsure');
 });
 
 test('sending a report rounds the location and updates the answer', async ({ page }) => {
@@ -71,21 +71,22 @@ test('a helper that never answers does not delay the answer', async ({ page }) =
   await expect(page.locator('#ground')).toHaveText('Loading ground readings…');
 });
 
-test('Waze loads only when asked for', async ({ page }) => {
+test('Waze shows by itself, follows the place, and survives a refresh', async ({ page }) => {
   await withHelper(page, {});
-  const requests = await open(page);
-  await page.route('https://embed.waze.com/**', (r) => r.fulfill({ contentType: 'text/html', body: '<p>Waze</p>' }));
-  expect(requests.some((u) => u.includes('waze.com'))).toBe(false);
-  await page.getByRole('button', { name: 'Show Waze traffic map' }).click();
-  await expect(page.locator('#waze iframe')).toHaveAttribute('src', /embed\.waze\.com\/iframe\?zoom=14&lat=3\.139/);
-
-  // It then follows the chosen place.
+  await open(page);
+  const frame = page.locator('#waze iframe');
+  await expect(frame).toHaveAttribute('src', /embed\.waze\.com\/iframe\?zoom=14&lat=3\.139/);
+  await expect(frame).toHaveAttribute('allow', /geolocation/);
   await page.getByLabel('Town, venue or postcode').fill('50450');
   await page.keyboard.press('Enter');
-  await expect(page.locator('#place')).toHaveText('50450');
-  await expect(page.locator('#waze iframe')).toHaveCount(1);
-  await expect(page.locator('#waze iframe')).toHaveAttribute('src', /lat=3\.1572&lon=101\.7173/);
-  await expect(page.locator('#waze-open')).toBeHidden();
+  await expect(frame).toHaveAttribute('src', /lat=3\.1572&lon=101\.7173/);
+  await expect(frame).toHaveCount(1);
+  await frame.evaluate((f) => { f.dataset.same = 'yes'; });
+  await page.clock.setFixedTime(NOW + 6 * MIN);
+  const refreshed = page.waitForRequest(/weather-maps\.json/);
+  await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+  await refreshed;
+  await expect(frame).toHaveAttribute('data-same', 'yes');
 });
 
 for (const width of [320, 375, 1440])
